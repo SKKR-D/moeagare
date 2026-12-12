@@ -1,7 +1,7 @@
 /* 強化指定事業システム 共通の部品（保護者ポータル・指導者ポータル）ES5 */
 
 // GASのウェブアプリURL（デプロイしたら書き換える）
-var GAS_URL = 'ここにGASのウェブアプリURLを貼る';
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbwJRSaGVqY8R0vrW9dNSEaJopiaOQKc8K4q7sPldLWNuJnSiQf0b5692hJCPftlQchO/exec';
 
 var NET_ERROR = '送れませんでした。電波のよい所でもう一度押してください。';
 var WEEK = ['日', '月', '火', '水', '木', '金', '土'];
