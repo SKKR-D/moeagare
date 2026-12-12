@@ -5,13 +5,13 @@
  */
 var PUSH_CONFIG = {
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    storageBucket: '',
-    messagingSenderId: '',
-    appId: ''
+    apiKey: 'AIzaSyB__YMlpFaX58tkupNYkmjc3UgJo_apzWQ',
+    authDomain: 'kyoka-shitei.firebaseapp.com',
+    projectId: 'kyoka-shitei',
+    storageBucket: 'kyoka-shitei.firebasestorage.app',
+    messagingSenderId: '578810723087',
+    appId: '1:578810723087:web:bf02f241809a9c515bdc7a'
   },
   // 「Cloud Messaging」→「ウェブプッシュ証明書」の鍵ペア
-  vapidKey: ''
+  vapidKey: 'BOQtJuTA1pAbfPui_VtltEe4zBKgtXvrZCP_Q95-uEBm5PeFhxz3Imx98XgX9YWhlzAc5KhpRgE2dDgQmL4uo08'
 };
