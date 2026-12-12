@@ -3,934 +3,1086 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2b6b57">
+<meta name="theme-color" content="#1f5143">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="強化 指導者">
-<title>強化指定事業 指導者ポータル</title>
+<meta name="apple-mobile-web-app-title" content="ICGRスタッフ">
+<title>ICGRスタッフ</title>
+<link rel="manifest" href="manifest-staff.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="stylesheet" href="common.css">
 <style>
-  :root {
-    /* 参考テンプレートの淡い緑系。文字を載せる色は、屋外の日差しでも読めるよう濃くしてある（白文字とのコントラスト6:1以上） */
-    --theme: #2b6b57; --theme-dark: #1f5143; --theme-soft: #e9f2d6; --sage: #a8d4a0; --lime: #e4efb4;
-    --bg: #f4f7ee; --card: #ffffff; --text: #1b2622; --muted: #4d5c55; --line: #cdd9c6;
-    --warn: #b23c12; --warn-soft: #fdebe2; --ok: #1d6b3a; --ok-soft: #dff0e2; --alert: #c8411a;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
-  header { background: var(--theme); color: #fff; padding: 14px 16px 0; position: sticky; top: 0; z-index: 10; }
-  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 960px; margin: 0 auto; }
-  .app-title { font-size: 17px; font-weight: 700; margin: 0; }
-  .who { font-size: 13px; opacity: .9; margin: 2px auto 10px; max-width: 960px; }
-  .head-btns { display: flex; gap: 6px; flex: none; }
-  .icon-btn { background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
-  @media (max-width: 480px) { .app-title { font-size: 15px; } .icon-btn { padding: 6px 8px; font-size: 12px; } }
-  nav.tabs { display: flex; gap: 4px; max-width: 960px; margin: 0 auto; }
-  nav.tabs button { flex: 1; background: transparent; border: 0; color: #cfe6c9; font: inherit; font-size: 15px; font-weight: 500; padding: 10px 4px 12px; border-bottom: 3px solid transparent; cursor: pointer; }
-  nav.tabs button.active { color: #fff; border-bottom-color: var(--lime); font-weight: 700; }
-  main { max-width: 960px; margin: 0 auto; padding: 16px 16px 64px; }
-  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
-  @media (min-width: 900px) { .grid { grid-template-columns: 420px 1fr; } }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-  .card h2 { font-size: 16px; margin: 0 0 12px; }
-  .center { text-align: center; color: var(--muted); }
-  .field { margin-bottom: 12px; }
-  .field > label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-  input[type=text], input[type=url], input[type=date], input[type=email], select, textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #b9c9b1; border-radius: 10px; background: #fff; }
-  textarea { min-height: 140px; resize: vertical; }
-  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 8px; cursor: pointer; }
-  .check input { width: 18px; height: 18px; }
-  .indiv { max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-top: 6px; }
-  .indiv .check { margin: 4px 0; }
-  .count { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--theme); }
-  .count.zero { color: var(--warn); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 700; border-radius: 10px; padding: 11px 18px; border: 0; cursor: pointer; text-decoration: none; }
-  .btn-primary { background: var(--theme); color: #fff; }
-  .btn-primary:disabled { background: #8fb3a5; cursor: default; }
-  .btn-outline { background: #fff; color: var(--theme); border: 1px solid var(--theme); padding: 6px 12px; font-size: 13px; }
-  .btn-danger { background: #fff; color: var(--warn); border: 1px solid var(--warn); padding: 6px 12px; font-size: 13px; }
-  .btn-block { width: 100%; }
-  .err { color: var(--warn); font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
-  .item { border-top: 1px solid var(--line); padding: 12px 0; }
-  .item:first-of-type { border-top: 0; padding-top: 0; }
-  .item-title { font-weight: 700; }
-  .meta { font-size: 13px; color: var(--muted); }
-  .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .stat { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 8px; margin: 6px 6px 0 0; background: var(--theme-soft); color: var(--theme); }
-  .stat.warn { background: var(--warn-soft); color: var(--warn); }
-  .stat.ok { background: var(--ok-soft); color: var(--ok); }
-  .stat.gray { background: #e8ece4; color: #4d5c55; }
-  .cancelled { opacity: .55; }
-  .code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; }
-  .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-  .sub-tabs button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--theme); background: #fff; color: var(--theme); cursor: pointer; }
-  .sub-tabs button.active { background: var(--theme); color: #fff; }
-  table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
-  table.list th, table.list td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  table.list th { font-size: 12px; color: var(--muted); }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
-  @media (min-width: 640px) { .modal-bg { align-items: center; } }
-  .modal { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 18px 16px 20px; }
-  @media (min-width: 640px) { .modal { border-radius: 16px; } }
-  .modal h3 { margin: 0 0 12px; font-size: 16px; }
-  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
-  .modal-btns .btn { padding: 10px 16px; }
-  .preview { white-space: pre-wrap; word-break: break-word; background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
-  .kv { font-size: 14px; margin-bottom: 6px; }
-  .kv b { display: inline-block; min-width: 72px; color: var(--muted); font-weight: 500; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; z-index: 60; max-width: calc(100% - 32px); display: none; }
-  .toast.show { display: block; }
-  .toast.error { background: var(--warn); }
-  [hidden] { display: none !important; }
-
-  /* 配布カード（A4に2列×4段＝8枚） */
-  #printArea { display: none; }
-  @media print {
-    @page { size: A4; margin: 10mm; }
-    body { background: #fff; }
-    body > *:not(#printArea) { display: none !important; }
-    #printArea { display: block; }
-  }
-  .card-sheet { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 68.5mm; width: 190mm; page-break-after: always; break-after: page; }
-  .card-sheet:last-child { page-break-after: auto; break-after: auto; }
-  .dcard { border: 1px dashed #999; padding: 4mm 5mm; display: grid; grid-template-columns: 1fr 30mm; gap: 2mm 4mm; color: #000; font-size: 9pt; line-height: 1.45; overflow: hidden; }
-  .dcard .d-sys { grid-column: 1 / -1; font-size: 8pt; color: #2b6b57; font-weight: 700; border-bottom: 1px solid #2b6b57; padding-bottom: 1mm; }
-  .dcard .d-name { font-size: 13pt; font-weight: 700; margin: 0 0 1.5mm; }
-  .dcard ol { margin: 0; padding-left: 4.5mm; }
-  .dcard .d-qr { width: 30mm; height: 30mm; }
-  .dcard .d-qr img, .dcard .d-qr canvas { width: 30mm !important; height: 30mm !important; }
-  .dcard .d-code { grid-column: 1 / -1; font-size: 8pt; display: flex; justify-content: space-between; gap: 4mm; align-items: flex-end; }
-  .dcard .d-code b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10pt; letter-spacing: 1px; }
-  .dcard .d-warn { color: #b4441a; font-weight: 700; }
+.top { background: var(--theme-dark); }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--theme); background: #fff; color: var(--theme); font-weight: 700; cursor: pointer; font-size: 16px; }
+.pick button.on { background: var(--theme); color: #fff; }
+.count-line { background: var(--theme-soft); color: var(--theme-dark); border-radius: 12px; padding: 10px 14px; font-weight: 700; margin-top: 12px; }
+.fam-pick { max-height: 300px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin-top: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: left; cursor: pointer; font-size: 16px; }
+.tile b { display: block; font-size: 26px; color: var(--theme); line-height: 1.2; }
+.dl-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+.dl-row:first-child { border-top: 0; }
+.dl-row .nm { font-weight: 700; }
+.bar { height: 10px; border-radius: 5px; background: #e3e9dd; overflow: hidden; margin: 6px 0 2px; }
+.bar i { display: block; height: 100%; background: var(--theme); }
+table.log { width: 100%; border-collapse: collapse; font-size: 15px; background: #fff; }
+table.log td { border-top: 1px solid var(--line); padding: 8px; vertical-align: top; }
+/* 登録カード（A4に８枚：２列×４段） */
+#printArea { display: none; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body { background: #fff; }
+  body > *:not(#printArea) { display: none !important; }
+  #printArea { display: block; }
+  .sheet { width: 210mm; height: 297mm; display: grid; grid-template-columns: 105mm 105mm; grid-template-rows: repeat(4, 74.25mm); page-break-after: always; }
+  .sheet:last-child { page-break-after: auto; }
+}
+.reg-card { box-sizing: border-box; border: 0.3mm dashed #999; padding: 5mm 6mm; display: flex; gap: 4mm; font-size: 9.5pt; line-height: 1.45; color: #000; overflow: hidden; }
+.reg-card .qr { flex: none; width: 30mm; }
+.reg-card .qr img, .reg-card .qr canvas { width: 30mm !important; height: 30mm !important; }
+.reg-card .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13pt; font-weight: 700; letter-spacing: 1px; text-align: center; margin-top: 1.5mm; }
+.reg-card h4 { margin: 0 0 1mm; font-size: 10.5pt; }
+.reg-card .nm { font-size: 12pt; font-weight: 700; margin-bottom: 1.5mm; }
+.reg-card ol { margin: 0; padding-left: 4.5mm; }
+.reg-card .note { font-size: 8pt; margin-top: 1.5mm; }
+.preview-cards { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 640px) { .preview-cards { grid-template-columns: 1fr 1fr; } }
+.preview-cards .reg-card { background: #fff; border-radius: 8px; min-height: 74mm; }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="head-row">
-    <h1 class="app-title">強化指定事業 指導者ポータル</h1>
-    <div class="head-btns" id="headBtns" hidden>
-      <button class="icon-btn" onclick="reloadAll()">更新</button>
-      <button class="icon-btn" onclick="logout()">ログアウト</button>
-    </div>
+<header class="top">
+  <div class="top-in">
+    <button class="back" id="backBtn" onclick="goBack()" hidden>＜ 戻る</button>
+    <h1 id="topTitle">ICGRスタッフ</h1>
+    <span class="who" id="who"></span>
   </div>
-  <div class="who" id="who">&nbsp;</div>
-  <nav class="tabs" id="tabs" hidden>
-    <button class="active" data-tab="msgs" onclick="showTab('msgs')">連絡</button>
-    <button data-tab="docs" onclick="showTab('docs')">資料</button>
-    <button data-tab="admin" id="adminTabBtn" onclick="showTab('admin')" hidden>管理</button>
-  </nav>
 </header>
+<div class="offline" id="offline" hidden>電波がないため、最新ではありません</div>
 
-<main>
-  <section id="loginView" hidden>
-    <div class="card" style="max-width:480px;margin:0 auto;">
-      <h2>指導者用アクセスコード</h2>
-      <input type="text" id="codeInput" autocomplete="off" autocapitalize="characters" placeholder="例：AB12CD34">
-      <button class="btn btn-primary btn-block" style="margin-top:12px" onclick="submitCode()">開く</button>
-      <div class="err" id="loginErr"></div>
-    </div>
-  </section>
+<main id="view" aria-live="polite"></main>
 
-  <section id="loadingView" class="card center" hidden>読み込み中…</section>
+<div class="dock" id="dock" hidden><div class="dock-in" id="dockIn"></div></div>
 
-  <section id="errorView" class="card" hidden>
-    <div class="err" id="errorText"></div>
-    <button class="btn btn-outline" style="margin-top:12px" onclick="reloadAll()">もう一度読み込む</button>
-  </section>
+<nav class="nav" id="nav" hidden>
+  <div class="nav-in">
+    <button data-tab="home" onclick="go('#home')"><span id="ic-home"></span>ホーム</button>
+    <button data-tab="sent" onclick="go('#sent')"><span id="ic-send"></span>送信</button>
+    <button data-tab="inbox" onclick="go('#inbox')"><span id="ic-inbox"></span>受信<span class="badge" id="badge" hidden></span></button>
+    <button data-tab="docs" onclick="go('#docs')"><span id="ic-doc"></span>資料</button>
+    <button data-tab="more" onclick="go('#more')"><span id="ic-more"></span>その他</button>
+  </div>
+</nav>
 
-  <!-- 連絡 -->
-  <section id="tab-msgs" hidden>
-    <div class="grid">
-      <div class="card">
-        <h2>新しい連絡</h2>
-        <div class="field"><label for="mTitle">件名</label><input type="text" id="mTitle" maxlength="60"></div>
-        <div class="field"><label for="mBody">本文</label><textarea id="mBody"></textarea></div>
-        <div id="mPicker"></div>
-        <div class="field"><label for="mEvent">大会（任意）</label><select id="mEvent"></select></div>
-        <label class="check"><input type="checkbox" id="mNeedAck">確認ボタンを付ける（確認必須）</label>
-        <button class="btn btn-primary btn-block" style="margin-top:14px" onclick="confirmSend()">送信内容を確認</button>
-      </div>
-      <div class="card">
-        <h2>送った連絡</h2>
-        <div id="msgList"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 資料 -->
-  <section id="tab-docs" hidden>
-    <div class="grid">
-      <div class="card">
-        <h2>資料を追加</h2>
-        <div class="field"><label for="dTitle">題名</label><input type="text" id="dTitle" maxlength="60" placeholder="例：12月遠征 参加計画"></div>
-        <div class="field"><label for="dEvent">大会（任意）</label><select id="dEvent"></select></div>
-        <div id="dPicker"></div>
-        <div class="field">
-          <label>種類</label>
-          <div class="row2">
-            <label class="check" style="margin:0"><input type="radio" name="dKind" value="file" checked onchange="kindChanged()">ファイル</label>
-            <label class="check" style="margin:0"><input type="radio" name="dKind" value="link" onchange="kindChanged()">リンク</label>
-          </div>
-        </div>
-        <div class="field" id="dFileBox"><label for="dFile">ファイル（5MBまで）</label><input type="file" id="dFile" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>
-        <div class="field" id="dUrlBox" hidden><label for="dUrl">URL</label><input type="url" id="dUrl" placeholder="https://"></div>
-        <button class="btn btn-primary btn-block" onclick="confirmDoc()">内容を確認</button>
-      </div>
-      <div class="card">
-        <h2>掲載中の資料</h2>
-        <div id="docList"></div>
-      </div>
-    </div>
-    <input type="file" id="replaceInput" hidden accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
-  </section>
-
-  <!-- 管理者メニュー -->
-  <section id="tab-admin" hidden>
-    <div class="sub-tabs">
-      <button data-sub="members" class="active" onclick="showSub('members')">名簿</button>
-      <button data-sub="events" onclick="showSub('events')">大会</button>
-      <button data-sub="staff" onclick="showSub('staff')">スタッフ</button>
-    </div>
-    <div id="adminBody" class="card center">読み込み中…</div>
-  </section>
-</main>
-
-<div id="modalRoot"></div>
 <div id="printArea"></div>
-<div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
+<script src="common.js"></script>
+<script src="push-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
-// ===== 設定 =====
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbzB0YAhjWzN4crbSzWo0RysQ02KX6vfNBJkGjPv43wDqC3bBpm6MH7doPxDZe_QI-4/exec';
-var CODE_KEY = 'senbatsu_staff_code';
-var MAX_BYTES = 5 * 1024 * 1024;
+/* ===== 指導者ポータル（S0〜S10・管理 A1〜A6） ===== */
+var KEY = 'icgr_staff_key';
+var DRAFT = 'icgr_staff_compose';
+var ME = null;
+var CURRENT = '';
+var PORTAL_BASE = location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
 
-// ===== 状態 =====
-var CODE = '';
-var S = null;        // staffInit の結果
-var ADMIN = null;    // adminInit の結果
-var CURRENT_TAB = 'msgs';
-var CURRENT_SUB = 'members';
-var MODAL_ACTIONS = [];
-var REPLACE_ID = '';
+$('ic-home').innerHTML = ICONS.home; $('ic-send').innerHTML = ICONS.send; $('ic-inbox').innerHTML = ICONS.inbox;
+$('ic-doc').innerHTML = ICONS.doc; $('ic-more').innerHTML = ICONS.more;
 
-// ===== 共通 =====
-function store(key, val) {
-  try {
-    if (val === undefined) return localStorage.getItem(key);
-    if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, val);
-  } catch (e) { return null; }
-  return null;
-}
-
+function key() { return store(KEY) || ''; }
 function api(action, data) {
-  return fetch(GAS_URL, {
-    method: 'POST',
-    body: JSON.stringify({ action: action, code: CODE, data: data || {} })
-  }).then(function (res) {
-    if (!res.ok) throw new Error('通信エラー（' + res.status + '）');
-    return res.json();
-  }).then(function (j) {
-    if (!j.ok) throw new Error(j.error || '不明なエラーです。');
-    return j;
+  return apiCall(action, data, key()).then(function (r) { setOffline(false); return r; }, function (e) {
+    if (e.offline) setOffline(true);
+    if (e.auth) { store(KEY, null); ME = null; showRegister(); }
+    throw e;
   });
 }
-
-function esc(s) {
-  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+function setOffline(on) { $('offline').hidden = !on; }
+function go(h) { if (location.hash === h) render(); else location.hash = h; }
+function goBack() { if (history.length > 1) history.back(); else go('#home'); }
+function setChrome(title, opts) {
+  opts = opts || {};
+  $('topTitle').textContent = title;
+  $('backBtn').hidden = !opts.back;
+  $('nav').hidden = !!opts.noNav;
+  var btns = document.querySelectorAll('.nav button');
+  for (var i = 0; i < btns.length; i++) btns[i].className = btns[i].getAttribute('data-tab') === opts.tab ? 'on' : '';
+  setDock(opts.dock || '');
 }
-
-function $(id) { return document.getElementById(id); }
-function show(id, on) { $(id).hidden = !on; }
-
-var toastTimer = null;
-function toast(msg, isErr) {
-  var t = $('toast');
-  t.textContent = msg;
-  t.className = 'toast show' + (isErr ? ' error' : '');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.className = 'toast'; }, isErr ? 6000 : 3000);
+function setDock(html) { $('dockIn').innerHTML = html; $('dock').hidden = !html; }
+function view(html) { $('view').innerHTML = html; window.scrollTo(0, 0); }
+function loading() { view('<div class="empty">読み込んでいます…</div>'); }
+function failView(e) { if (!e.auth) view('<div class="card empty">' + esc(e.message) + '<br><button class="btn btn-ghost" style="margin-top:12px" onclick="render()">もう一度読み込む</button></div>'); }
+function nightNow() {
+  if (!ME || !ME.night) return false;
+  var h = new Date().getHours();
+  return ME.night.from > ME.night.to ? (h >= ME.night.from || h < ME.night.to) : (h >= ME.night.from && h < ME.night.to);
 }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function nextMorning() {
+  var d = new Date(), h = ME && ME.night ? ME.night.sendAt : 7;
+  if (d.getHours() >= h) d.setDate(d.getDate() + 1);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(h) + ':00';
+}
+function fmtLocal(v) { return v ? fmtTime(v.replace('T', ' ').replace(/-/g, '/')) : ''; }
 
-function copyText(text, label) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function () { toast((label || '') + 'コピーしました'); },
-      function () { window.prompt('コピーしてください', text); });
-  } else {
-    window.prompt('コピーしてください', text);
-  }
-}
-
-function baseDir() {
-  return location.origin + location.pathname.replace(/[^\/]*$/, '');
-}
-function parentUrl(code) { return baseDir() + 'index.html?c=' + encodeURIComponent(code); }
-function staffUrl(code) { return baseDir() + 'staff.html?c=' + encodeURIComponent(code); }
-
-// ===== モーダル =====
-function openModal(title, html, buttons) {
-  MODAL_ACTIONS = buttons || [];
-  var b = '';
-  for (var i = 0; i < MODAL_ACTIONS.length; i++) {
-    b += '<button class="btn ' + (MODAL_ACTIONS[i].cls || 'btn-outline') + '" id="modalBtn' + i + '" onclick="modalAct(' + i + ')">' + esc(MODAL_ACTIONS[i].label) + '</button>';
-  }
-  $('modalRoot').innerHTML = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><h3>' + esc(title) + '</h3>' +
-    html + '<div class="err" id="modalErr"></div><div class="modal-btns">' + b + '</div></div></div>';
-}
-function closeModal() { $('modalRoot').innerHTML = ''; MODAL_ACTIONS = []; }
-function modalAct(i) {
-  var a = MODAL_ACTIONS[i];
-  if (!a) return;
-  if (!a.fn) { closeModal(); return; }
-  a.fn($('modalBtn' + i));
-}
-// 送信中表示つきで実行し、失敗したらモーダル内にエラーを出す
-function runBusy(btn, label, promise, onOk) {
-  var old = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = label || '送信中…'; }
-  promise.then(function (j) {
-    closeModal();
-    if (onOk) onOk(j);
-  }).catch(function (err) {
-    if (btn) { btn.disabled = false; btn.textContent = old; }
-    var e = $('modalErr');
-    if (e) e.textContent = 'エラー：' + err.message; else toast('エラー：' + err.message, true);
-  });
-}
-
-// ===== 起動・ログイン =====
+/* ===== 起動 ===== */
 function init() {
-  var m = /[?&]c=([^&]+)/.exec(location.search);
-  if (m) {
-    store(CODE_KEY, decodeURIComponent(m[1]).toUpperCase());
-    if (history.replaceState) history.replaceState(null, '', location.pathname);
-  }
-  CODE = store(CODE_KEY) || '';
-  if (!CODE) { showLogin(''); return; }
-  reloadAll();
+  var m = /[?&]code=([A-Za-z0-9-]+)/.exec(location.search);
+  if (m) { store('icgr_staff_pending', m[1]); if (history.replaceState) history.replaceState(null, '', location.pathname + location.hash); }
+  if (!key()) { showRegister(); return; }
+  refreshMe().then(function () { render(); }, function (e) { if (!e.auth) render(); });
 }
+window.addEventListener('hashchange', function () { if (key()) render(); });
 
-function showLogin(msg) {
-  show('loginView', true); show('loadingView', false); show('errorView', false);
-  show('tabs', false); show('headBtns', false); hideTabs();
-  $('loginErr').textContent = msg || '';
-  $('who').innerHTML = '&nbsp;';
+function refreshMe() {
+  return api('me').then(function (me) {
+    if (me.type !== 'スタッフ') { store(KEY, null); throw new Error('保護者の端末です。'); }
+    ME = me;
+    storeJson('icgr_staff_me', me);
+    $('who').textContent = me.name + (me.admin ? '（管理者）' : '');
+    setBadge(me.counts.inbox);
+    keepPushFresh();
+    return me;
+  }, function (e) {
+    var c = storeJson('icgr_staff_me');
+    if (c && e.offline) { ME = c; $('who').textContent = c.name; return c; }
+    throw e;
+  });
 }
-
-function submitCode() {
-  var v = $('codeInput').value.replace(/\s/g, '').toUpperCase();
-  if (!v) { $('loginErr').textContent = 'コードを入力してください。'; return; }
-  CODE = v; store(CODE_KEY, v);
-  reloadAll();
+function setBadge(n) {
+  $('badge').textContent = n; $('badge').hidden = !n;
+  try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* 対応していない端末 */ }
 }
-
-function logout() {
-  if (!window.confirm('この端末からログアウトしますか？')) return;
-  store(CODE_KEY, null); CODE = ''; S = null; ADMIN = null;
-  showLogin('');
+function onForeground(p) {
+  toast((p && p.notification && p.notification.body) || '新しい知らせがあります');
+  refreshMe();
+  if (CURRENT === 'inbox' || CURRENT === 'home') render();
 }
-
-function hideTabs() { show('tab-msgs', false); show('tab-docs', false); show('tab-admin', false); }
-
-function reloadAll() {
-  show('loginView', false); show('errorView', false);
-  if (!S) show('loadingView', true);
-  return api('staffInit').then(function (j) {
-    S = j;
-    show('loadingView', false); show('tabs', true); show('headBtns', true);
-    $('who').textContent = j.me.name + (j.me.admin ? '（管理者）' : '');
-    show('adminTabBtn', j.me.admin);
-    renderStaticParts();
-    renderMsgList();
-    renderDocList();
-    if (CURRENT_TAB === 'admin' && !j.me.admin) CURRENT_TAB = 'msgs';
-    showTab(CURRENT_TAB);
-  }).catch(function (err) {
-    show('loadingView', false);
-    if (err.message.indexOf('アクセスコード') >= 0 || err.message.indexOf('保護者ポータル') >= 0) {
-      store(CODE_KEY, null); CODE = ''; S = null;
-      showLogin(err.message.indexOf('保護者ポータル') >= 0 ? 'これは保護者用のコードです。指導者用のコードを入力してください。' : err.message);
-      return;
-    }
-    hideTabs();
-    $('errorText').textContent = '読み込めませんでした：' + err.message;
-    show('errorView', true);
+function keepPushFresh() {
+  if (!ME || !ME.pushReady || ME.device.notify !== 'オン') return;
+  refreshPushToken(onForeground).then(function (t) {
+    if (t && t !== store('icgr_staff_token')) api('savePushToken', { token: t }).then(function () { store('icgr_staff_token', t); });
   });
 }
 
-function showTab(name) {
-  CURRENT_TAB = name;
-  var btns = document.querySelectorAll('nav.tabs button');
-  for (var i = 0; i < btns.length; i++) btns[i].className = btns[i].getAttribute('data-tab') === name ? 'active' : '';
-  hideTabs();
-  show('tab-' + name, true);
-  if (name === 'admin') loadAdmin();
-}
-
-// ===== 配信先ピッカー =====
-function pickerHtml(p) {
-  var tagOpts = '<option value="">追加タグなし</option>';
-  for (var i = 0; i < S.tags.length; i++) tagOpts += '<option value="' + esc(S.tags[i]) + '">タグ：' + esc(S.tags[i]) + '</option>';
-  var list = '';
-  for (var j = 0; j < S.families.length; j++) {
-    var f = S.families[j];
-    list += '<label class="check"><input type="checkbox" class="' + p + '-fam" value="' + esc(f.id) + '" onchange="updateCount(\'' + p + '\')">' +
-      esc(f.player) + '<span class="meta">（' + esc(f.gender) + (f.team ? '・' + esc(f.team) : '') + '）</span></label>';
+function render() {
+  if (!key()) { showRegister(); return; }
+  stopScan();
+  closeModal();
+  var h = location.hash || '#home', m;
+  if (h === '#new') return showCompose('');
+  if ((m = /^#new=(.+)$/.exec(h))) return showCompose(decodeURIComponent(m[1]));
+  if (h === '#sent') return showSent();
+  if ((m = /^#d=(.+)$/.exec(h))) return showDelivery(decodeURIComponent(m[1]));
+  if (h === '#inbox') return showInbox();
+  if ((m = /^#t=([^:]+):(.+)$/.exec(h))) return showThread(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+  if (h === '#docs') return showDocs();
+  if (h === '#events') return showEvents();
+  if (h === '#more') return showMore();
+  if (h === '#settings') return showSettings();
+  if (ME && ME.admin) {
+    if (h === '#a-fam') return showFamilies();
+    if (h === '#a-cards') return showCards();
+    if (h === '#a-staff') return showStaff();
+    if (h === '#a-tags') return showTags();
+    if (h === '#a-tpl') return showTemplates();
+    if (h === '#a-log') return showLog();
   }
-  return '<div class="field"><label>配信先</label>' +
-    '<div class="row3">' +
-    '<select id="' + p + 'Gender" onchange="updateCount(\'' + p + '\')"><option value="">男女とも</option><option value="男子">男子</option><option value="女子">女子</option></select>' +
-    '<select id="' + p + 'Team" onchange="updateCount(\'' + p + '\')"><option value="">A・Bとも</option><option value="A">Aのみ</option><option value="B">Bのみ</option></select>' +
-    '<select id="' + p + 'Tag" onchange="updateCount(\'' + p + '\')">' + tagOpts + '</select>' +
-    '</div>' +
-    '<label class="check"><input type="checkbox" id="' + p + 'Indiv" onchange="indivChanged(\'' + p + '\')">家庭を個別に選ぶ</label>' +
-    '<div class="indiv" id="' + p + 'IndivList" hidden>' + (list || '<span class="meta">名簿が空です</span>') + '</div>' +
-    '<div class="count" id="' + p + 'Count"></div></div>';
+  return showHome();
 }
 
-function indivChanged(p) {
-  var on = $(p + 'Indiv').checked;
-  show(p + 'IndivList', on);
-  $(p + 'Gender').disabled = on; $(p + 'Team').disabled = on; $(p + 'Tag').disabled = on;
-  updateCount(p);
+/* ===== S1 ホーム ===== */
+function showHome() {
+  CURRENT = 'home';
+  setChrome('ホーム', { tab: 'home', dock: '<button class="btn btn-primary btn-block" onclick="go(\'#new\')">連絡を書く</button>' });
+  loading();
+  api('home').then(function (r) {
+    if (CURRENT !== 'home') return;
+    var h = '<div class="grid2"><button class="tile" onclick="go(\'#inbox\')"><b>' + r.waiting.length + '件</b>未対応の受信</button>' +
+      '<button class="tile" onclick="go(\'#sent\')"><b>' + r.scheduled.length + '件</b>送信予約</button></div>';
+    h += '<h3>未対応の受信</h3>';
+    if (!r.waiting.length) h += '<div class="card empty" style="padding:16px">ありません</div>';
+    else h += threadRows(r.waiting.slice(0, 5));
+    h += '<h3>確認がそろっていない連絡</h3>';
+    if (!r.lowConfirm.length) h += '<div class="card empty" style="padding:16px">ありません</div>';
+    else h += sentRows(r.lowConfirm);
+    if (r.drafts.length) h += '<h3>下書き</h3>' + draftRows(r.drafts);
+    view(h);
+  }).catch(failView);
 }
-
-// null = 個別指定で1家庭も選んでいない
-function getTarget(p) {
-  if ($(p + 'Indiv').checked) {
-    var boxes = document.querySelectorAll('.' + p + '-fam');
-    var ids = [];
-    for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) ids.push(boxes[i].value);
-    return ids.length ? '家庭=' + ids.join('|') : null;
+function threadRows(list) {
+  var h = '<div class="list">';
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i];
+    h += '<button class="row' + (t.status === '未対応' ? ' unread' : '') + '" onclick="go(\'#t=' + esc(t.id) + ':' + esc(t.familyId) + '\')">' +
+      '<span class="row-title">' + esc(t.name) + '</span>' +
+      '<span class="row-meta" style="margin-top:0">' + (t.fromFamily ? '保護者からの連絡' : '返信：' + esc(t.title)) + '</span>' +
+      '<span class="row-meta">' + esc(t.lastBody) + '</span>' +
+      '<span class="row-meta">' + esc(fmtTime(t.lastAt)) + (t.status === '未対応' ? '<span class="chip chip-warn">未対応</span>' : '<span class="chip chip-ok">対応済み' + (t.by ? '（' + esc(t.by) + '）' : '') + '</span>') + '</span></button>';
   }
-  var parts = [];
-  if ($(p + 'Gender').value) parts.push('性別=' + $(p + 'Gender').value);
-  if ($(p + 'Team').value) parts.push('チーム=' + $(p + 'Team').value);
-  if ($(p + 'Tag').value) parts.push('タグ=' + $(p + 'Tag').value);
-  return parts.join(';');
+  return h + '</div>';
 }
-
-function targetLabel(p) {
-  if ($(p + 'Indiv').checked) {
-    var boxes = document.querySelectorAll('.' + p + '-fam');
-    var names = [];
-    for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) names.push(boxes[i].parentNode.firstChild.nextSibling.textContent);
-    return '個別：' + names.join('、');
+function sentRows(list) {
+  var h = '<div class="list">';
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    var num = s.confirm ? '確認 ' + s.confirmed + '／' + s.total : '見た ' + s.read + '／' + s.total;
+    h += '<button class="row" onclick="go(\'#d=' + esc(s.id) + '\')"><span class="row-title">' + (s.urgent ? '<span class="chip chip-urgent">至急</span> ' : '') + esc(s.title) + '</span>' +
+      '<span class="row-meta">' + esc(fmtTime(s.at)) + '　' + esc(s.target) + (s.state === '取り消し' ? '<span class="chip chip-gray">取り消し</span>' : '<span class="chip ' + ((s.confirm ? s.confirmed : s.read) < s.total ? 'chip-warn' : 'chip-ok') + '">' + num + '</span>') +
+      (s.corrected ? '<span class="chip chip-gray">訂正</span>' : '') + '</span></button>';
   }
-  var parts = [];
-  parts.push($(p + 'Gender').value || '男女とも');
-  parts.push($(p + 'Team').value ? $(p + 'Team').value + 'チームのみ' : 'A・Bとも');
-  if ($(p + 'Tag').value) parts.push('タグ：' + $(p + 'Tag').value);
-  return parts.join('／');
+  return h + '</div>';
 }
-
-function matchFamily(f, target) {
-  var o = { gender: '', team: '', tag: '', families: [] };
-  var parts = String(target || '').split(';');
-  for (var i = 0; i < parts.length; i++) {
-    var kv = parts[i].split('=');
-    if (kv.length < 2) continue;
-    if (kv[0] === '性別') o.gender = kv[1];
-    else if (kv[0] === 'チーム') o.team = kv[1];
-    else if (kv[0] === 'タグ') o.tag = kv[1];
-    else if (kv[0] === '家庭') o.families = kv[1].split('|');
+function draftRows(list) {
+  var h = '<div class="list">';
+  for (var i = 0; i < list.length; i++) {
+    h += '<button class="row" onclick="go(\'#new=' + esc(list[i].id) + '\')"><span class="row-title">' + esc(list[i].title || '（件名なし）') + '</span>' +
+      '<span class="row-meta">' + esc(list[i].target) + (list[i].by ? '　' + esc(list[i].by) : '') + '</span></button>';
   }
-  if (o.families.length) return o.families.indexOf(f.id) >= 0;
-  if (o.gender && f.gender !== o.gender) return false;
-  if (o.team && f.team !== o.team) return false;
-  if (o.tag && f.tags.indexOf(o.tag) < 0) return false;
-  return true;
+  return h + '</div>';
 }
 
-function countTarget(target) {
-  if (target === null) return 0;
-  var n = 0;
-  for (var i = 0; i < S.families.length; i++) if (matchFamily(S.families[i], target)) n++;
+/* ===== S2 連絡を書く ===== */
+var C = null; // 作成中の連絡
+var INFO = null;
+function showCompose(id) {
+  CURRENT = 'compose';
+  setChrome('連絡を書く', { back: true, tab: 'sent' });
+  loading();
+  var p = [api('composeInfo')];
+  if (id) p.push(api('getDelivery', { id: id }));
+  Promise.all(p).then(function (r) {
+    INFO = r[0];
+    C = { id: '', title: '', body: '', targetType: '全家庭', tags: [], fams: [], docId: '', confirm: false, urgent: false, schedule: false, scheduleAt: '' };
+    if (id) {
+      var d = r[1];
+      if (d.state !== '下書き' && d.state !== '予約') { view('<div class="card empty">この下書きはもう送られたか、消されています。</div>'); return; }
+      C.id = id; C.title = d.title; C.body = d.body; C.confirm = d.confirm; C.urgent = d.urgent; C.docId = d.docId || '';
+      C.targetType = d.targetType;
+      if (d.targetType === 'タグ') C.tags = d.targetIds; if (d.targetType === '家庭') C.fams = d.targetIds;
+      if (d.scheduleAt) { C.schedule = true; C.scheduleAt = d.scheduleAt.slice(0, 16).replace(/\//g, '-').replace(' ', 'T'); }
+    } else {
+      var saved = storeJson(DRAFT);
+      if (saved && (saved.title || saved.body)) { for (var k in saved) C[k] = saved[k]; C.id = ''; toast('書きかけの内容を戻しました'); }
+    }
+    drawCompose();
+  }).catch(failView);
+}
+function targetCount() {
+  var f = INFO.families, n = 0, i, j;
+  if (C.targetType === '全家庭') return f.length;
+  if (C.targetType === '家庭') return C.fams.length;
+  if (!C.tags.length) return 0;
+  for (i = 0; i < f.length; i++) {
+    var all = true;
+    for (j = 0; j < C.tags.length; j++) if (f[i].tags.indexOf(C.tags[j]) < 0) { all = false; break; }
+    if (all) n++;
+  }
   return n;
 }
-
-function updateCount(p) {
-  var n = countTarget(getTarget(p));
-  var el = $(p + 'Count');
-  el.textContent = '対象：' + n + '家庭';
-  el.className = 'count' + (n === 0 ? ' zero' : '');
+function targetLabel() {
+  if (C.targetType === '全家庭') return '全家庭';
+  if (C.targetType === '家庭') return C.fams.length === 1 ? famName(C.fams[0]) + ' 保護者' : C.fams.length + '家庭を選んで';
+  var names = [];
+  for (var i = 0; i < INFO.tags.length; i++) if (C.tags.indexOf(INFO.tags[i].id) >= 0) names.push(INFO.tags[i].name);
+  return names.join('・');
 }
-
-// ピッカーと大会選択を作り直す（入力中の値は残す）
-function renderStaticParts() {
-  var keep = {};
-  var ids = ['mGender', 'mTeam', 'mTag', 'dGender', 'dTeam', 'dTag', 'mEvent', 'dEvent'];
-  var i;
-  for (i = 0; i < ids.length; i++) if ($(ids[i])) keep[ids[i]] = $(ids[i]).value;
-  $('mPicker').innerHTML = pickerHtml('m');
-  $('dPicker').innerHTML = pickerHtml('d');
-  var opts = '<option value="">指定なし</option>';
-  var todayId = '';
-  for (i = 0; i < S.events.length; i++) {
-    var ev = S.events[i];
-    if (ev.today) todayId = ev.id;
-    opts += '<option value="' + esc(ev.id) + '">' + esc(ev.date + '　' + ev.name) + (ev.today ? '（今日の大会）' : '') + '</option>';
-  }
-  $('mEvent').innerHTML = opts; $('dEvent').innerHTML = opts;
-  for (i = 0; i < ids.length; i++) {
-    if (keep[ids[i]] !== undefined && $(ids[i])) $(ids[i]).value = keep[ids[i]];
-    if ($(ids[i]) && $(ids[i]).selectedIndex < 0) $(ids[i]).selectedIndex = 0;
-  }
-  // 大会欄は、選んでいなければ「今日の大会」を入れておく
-  if (!$('mEvent').value) $('mEvent').value = todayId;
-  if (!$('dEvent').value) $('dEvent').value = todayId;
-  updateCount('m'); updateCount('d');
-}
-
-// ===== 連絡 =====
-function confirmSend() {
-  var title = $('mTitle').value.trim();
-  var body = $('mBody').value.trim();
-  var target = getTarget('m');
-  var n = countTarget(target);
-  if (!title) { toast('件名を入力してください', true); return; }
-  if (!body) { toast('本文を入力してください', true); return; }
-  if (n === 0) { toast('対象が0家庭です。配信先を見直してください', true); return; }
-  var needAck = $('mNeedAck').checked;
-  var evSel = $('mEvent');
-  var html = '<div class="kv"><b>配信先</b>' + esc(targetLabel('m')) + '（' + n + '家庭）</div>' +
-    '<div class="kv"><b>大会</b>' + esc(evSel.value ? evSel.options[evSel.selectedIndex].text : '指定なし') + '</div>' +
-    '<div class="kv"><b>確認</b>' + (needAck ? '確認ボタンあり' : 'なし') + '</div>' +
-    '<div class="kv"><b>件名</b>' + esc(title) + '</div>' +
-    '<div class="preview">' + esc(body) + '</div>' +
-    '<p class="meta">保護者には送信者「強化指定事業スタッフ」として表示され、配信先の区分は表示されません。</p>';
-  openModal('この内容で送信しますか？', html, [
-    { label: 'やめる' },
-    { label: '送信する', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '送信中…', api('sendMessage', { title: title, body: body, target: target, needAck: needAck, eventId: evSel.value }), function (j) {
-        $('mTitle').value = ''; $('mBody').value = ''; $('mNeedAck').checked = false;
-        toast(j.total + '家庭に送信しました');
-        reloadAll();
-      });
-    } }
-  ]);
-}
-
-function renderMsgList() {
+function famName(id) { for (var i = 0; i < INFO.families.length; i++) if (INFO.families[i].id === id) return INFO.families[i].name; return ''; }
+function drawCompose() {
   var h = '';
-  for (var i = 0; i < S.messages.length; i++) {
-    var m = S.messages[i];
-    var cancelled = m.status === '取消';
-    h += '<div class="item' + (cancelled ? ' cancelled' : '') + '">';
-    h += '<div class="item-title">' + esc(m.title) + '</div>';
-    h += '<div class="meta">' + esc(m.at) + '　' + esc(m.staffName) + '　配信先：' + esc(m.targetLabel) + (m.eventName ? '　' + esc(m.eventName) : '') + '</div>';
-    if (cancelled) {
-      h += '<span class="stat gray">取り消し済み</span>';
-    } else {
-      h += '<span class="stat">既読 ' + m.read + '/' + m.total + '</span>';
-      if (m.needAck) h += '<span class="stat ' + (m.acked < m.total ? 'warn' : 'ok') + '">確認 ' + m.acked + '/' + m.total + '</span>';
-      h += '<div class="actions"><button class="btn btn-outline" onclick="openDetail(\'' + m.id + '\')">確認状況</button>' +
-           '<button class="btn btn-danger" onclick="cancelMsg(\'' + m.id + '\')">取り消す</button></div>';
+  if (INFO.templates.length) {
+    h += '<div class="card"><label class="lbl" for="tpl" style="margin-top:0">定型文から書く</label><select id="tpl" onchange="useTemplate(this.value)"><option value="">使わない</option>';
+    for (var i = 0; i < INFO.templates.length; i++) h += '<option value="' + i + '">' + esc(INFO.templates[i].name) + '</option>';
+    h += '</select></div>';
+  }
+  h += '<div class="card"><label class="lbl" style="margin-top:0">宛先</label><div class="tabs">' +
+    ['全家庭', 'タグ', '家庭'].map(function (t) { return '<button class="' + (C.targetType === t ? 'on' : '') + '" onclick="setTargetType(\'' + t + '\')">' + (t === 'タグ' ? 'タグで選ぶ' : (t === '家庭' ? '家庭を選ぶ' : t)) + '</button>'; }).join('') + '</div>';
+  if (C.targetType === 'タグ') {
+    h += '<div class="pick">';
+    for (var t = 0; t < INFO.tags.length; t++) h += '<button class="' + (C.tags.indexOf(INFO.tags[t].id) >= 0 ? 'on' : '') + '" onclick="toggleTag(\'' + esc(INFO.tags[t].id) + '\')">' + esc(INFO.tags[t].name) + '</button>';
+    h += '</div><p class="hint">選んだタグを<b>すべて</b>持つ家庭に届きます（「男子」と「A」で男子A）。</p>';
+  }
+  if (C.targetType === '家庭') {
+    h += '<div class="fam-pick">';
+    for (var f = 0; f < INFO.families.length; f++) {
+      var fm = INFO.families[f];
+      h += '<label class="check"><input type="checkbox" ' + (C.fams.indexOf(fm.id) >= 0 ? 'checked' : '') + ' onchange="toggleFam(\'' + esc(fm.id) + '\',this.checked)">' + esc(fm.name) + ' 保護者</label>';
     }
     h += '</div>';
   }
-  $('msgList').innerHTML = h || '<div class="center">まだ送った連絡はありません。</div>';
-}
-
-function findMsg(id) {
-  for (var i = 0; i < S.messages.length; i++) if (S.messages[i].id === id) return S.messages[i];
-  return null;
-}
-
-function openDetail(id) {
-  var m = findMsg(id);
-  openModal(m.title, '<div class="center">読み込み中…</div>', [{ label: '閉じる' }]);
-  api('msgDetail', { msgId: id }).then(function (j) {
-    var rows = j.rows.slice();
-    rows.sort(function (a, b) {
-      var ka = (j.needAck ? (a.ackAt ? 2 : 0) : 0) + (a.readAt ? 1 : 0);
-      var kb = (j.needAck ? (b.ackAt ? 2 : 0) : 0) + (b.readAt ? 1 : 0);
-      return ka - kb;
-    });
-    var h = '<div class="preview" style="margin-bottom:12px">' + esc(m.body) + '</div>';
-    h += '<table class="list"><tr><th>家庭</th><th>区分</th><th>既読</th>' + (j.needAck ? '<th>確認</th>' : '') + '</tr>';
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      h += '<tr><td>' + esc(r.player) + ' 保護者' + (r.registered ? '' : '<div><span class="stat gray">未登録</span></div>') + '</td>' +
-        '<td class="meta">' + esc(r.gender) + (r.team ? '・' + esc(r.team) : '') + '</td>' +
-        '<td>' + (r.readAt ? '<span class="meta">' + esc(r.readAt.slice(5)) + '</span>' : '<span class="stat warn">未読</span>') + '</td>' +
-        (j.needAck ? '<td>' + (r.ackAt ? '<span class="stat ok">済</span>' : '<span class="stat warn">未</span>') + '</td>' : '') + '</tr>';
-    }
-    h += '</table>';
-    openModal(m.title, h, [{ label: '閉じる' }]);
-  }).catch(function (err) {
-    openModal(m.title, '<div class="err">エラー：' + esc(err.message) + '</div>', [{ label: '閉じる' }]);
-  });
-}
-
-function cancelMsg(id) {
-  var m = findMsg(id);
-  openModal('連絡を取り消しますか？', '<div class="kv"><b>件名</b>' + esc(m.title) + '</div><p class="meta">保護者ポータルから見えなくなります。記録はスプレッドシートに残ります。</p>', [
-    { label: 'やめる' },
-    { label: '取り消す', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '処理中…', api('cancelMessage', { msgId: id }), function () { toast('取り消しました'); reloadAll(); });
-    } }
-  ]);
-}
-
-// ===== 資料 =====
-function kindChanged() {
-  var link = document.querySelector('input[name=dKind]:checked').value === 'link';
-  show('dFileBox', !link); show('dUrlBox', link);
-}
-
-function readFileB64(file) {
-  return new Promise(function (resolve, reject) {
-    if (file.size > MAX_BYTES) { reject(new Error('ファイルが5MBを超えています（' + Math.round(file.size / 1024 / 1024 * 10) / 10 + 'MB）。')); return; }
-    var fr = new FileReader();
-    fr.onload = function () { resolve(String(fr.result).split(',')[1]); };
-    fr.onerror = function () { reject(new Error('ファイルを読み込めませんでした。')); };
-    fr.readAsDataURL(file);
-  });
-}
-
-function confirmDoc() {
-  var title = $('dTitle').value.trim();
-  var target = getTarget('d');
-  var n = countTarget(target);
-  var link = document.querySelector('input[name=dKind]:checked').value === 'link';
-  var file = $('dFile').files[0];
-  var url = $('dUrl').value.trim();
-  if (!title) { toast('題名を入力してください', true); return; }
-  if (n === 0) { toast('対象が0家庭です。配信先を見直してください', true); return; }
-  if (link && !/^https?:\/\//.test(url)) { toast('http から始まるURLを入力してください', true); return; }
-  if (!link && !file) { toast('ファイルを選んでください', true); return; }
-  if (!link && file.size > MAX_BYTES) { toast('ファイルが5MBを超えています', true); return; }
-  var evSel = $('dEvent');
-  var html = '<div class="kv"><b>題名</b>' + esc(title) + '</div>' +
-    '<div class="kv"><b>配信先</b>' + esc(targetLabel('d')) + '（' + n + '家庭）</div>' +
-    '<div class="kv"><b>大会</b>' + esc(evSel.value ? evSel.options[evSel.selectedIndex].text : '指定なし（共通の資料）') + '</div>' +
-    '<div class="kv"><b>' + (link ? 'URL' : 'ファイル') + '</b>' + esc(link ? url : file.name) + '</div>';
-  openModal('この資料を掲載しますか？', html, [
-    { label: 'やめる' },
-    { label: '掲載する', cls: 'btn-primary', fn: function (btn) {
-      var p = link
-        ? api('uploadDoc', { title: title, target: target, eventId: evSel.value, url: url })
-        : readFileB64(file).then(function (b64) {
-            return api('uploadDoc', { title: title, target: target, eventId: evSel.value, fileName: file.name, mimeType: file.type, base64: b64 });
-          });
-      runBusy(btn, '送信中…', p, function () {
-        $('dTitle').value = ''; $('dFile').value = ''; $('dUrl').value = '';
-        toast('資料を掲載しました');
-        reloadAll();
-      });
-    } }
-  ]);
-}
-
-function renderDocList() {
-  var h = '';
-  for (var i = 0; i < S.documents.length; i++) {
-    var d = S.documents[i];
-    h += '<div class="item"><div class="item-title">' + esc(d.title) + '</div>';
-    h += '<div class="meta">' + esc(d.eventName || '共通') + '　配信先：' + esc(d.targetLabel) + '　' +
-      esc(d.updatedAt ? d.updatedAt + ' 更新' : d.createdAt) + (d.staffName ? '　' + esc(d.staffName) : '') + '</div>';
-    h += '<div class="actions">';
-    if (d.viewUrl) h += '<a class="btn btn-outline" href="' + esc(d.viewUrl) + '" target="_blank" rel="noopener">開く</a>';
-    h += '<button class="btn btn-outline" onclick="startReplace(\'' + d.id + '\')">差し替え</button>';
-    h += '<button class="btn btn-danger" onclick="deleteDoc(\'' + d.id + '\')">削除</button></div></div>';
+  h += '<div class="count-line" id="countLine"></div></div>';
+  h += '<div class="card"><label class="lbl" for="cTitle" style="margin-top:0">件名</label><input type="text" id="cTitle" maxlength="60" value="' + esc(C.title) + '" oninput="C.title=this.value;keep()">' +
+    '<p class="hint">通知に出るのは件名だけです。区分（男子A など）は書かなくても宛先で分かれます。</p>' +
+    '<label class="lbl" for="cBody">本文</label><textarea id="cBody" style="min-height:200px" oninput="C.body=this.value;keep()">' + esc(C.body) + '</textarea>';
+  if (INFO.docs.length) {
+    h += '<label class="lbl" for="cDoc">資料を付ける</label><select id="cDoc" onchange="C.docId=this.value;keep()"><option value="">付けない</option>';
+    for (var d = 0; d < INFO.docs.length; d++) h += '<option value="' + esc(INFO.docs[d].id) + '"' + (C.docId === INFO.docs[d].id ? ' selected' : '') + '>' + esc(INFO.docs[d].title) + '</option>';
+    h += '</select>';
   }
-  $('docList').innerHTML = h || '<div class="center">まだ資料はありません。</div>';
+  h += '</div>';
+  h += '<div class="card"><label class="check"><input type="checkbox" id="cConfirm" ' + (C.confirm ? 'checked' : '') + ' onchange="C.confirm=this.checked;keep()">「確認しました」ボタンを付ける</label>' +
+    '<label class="check"><input type="checkbox" id="cUrgent" ' + (C.urgent ? 'checked' : '') + ' onchange="C.urgent=this.checked;keep();drawUrgent()">至急（すぐにメールも送る）</label><div id="urgentLine"></div>' +
+    '<label class="check"><input type="checkbox" id="cSch" ' + (C.schedule ? 'checked' : '') + ' onchange="C.schedule=this.checked;keep();drawSchedule()">送信予約</label><div id="schLine"></div></div>';
+  h += '<div class="btn-row"><button class="btn btn-ghost" id="draftBtn" onclick="saveDraftServer()">下書きに保存</button>' +
+    (C.id ? '<button class="btn btn-danger" onclick="removeDraft()">下書きを消す</button>' : '<button class="btn btn-ghost" onclick="clearCompose()">書き直す</button>') + '</div>';
+  view(h);
+  setDock('<button class="btn btn-primary btn-block" onclick="confirmSend()">送信の確認へ</button>');
+  drawCount(); drawUrgent(); drawSchedule();
 }
-
-function findDoc(id) {
-  for (var i = 0; i < S.documents.length; i++) if (S.documents[i].id === id) return S.documents[i];
-  return null;
+function keep() { if (!C.id) storeJson(DRAFT, C); }
+function drawCount() {
+  var n = targetCount();
+  $('countLine').textContent = n ? n + '家庭に届きます' : '宛先の家庭が０家庭です';
+  $('countLine').style.color = n ? '' : 'var(--warn)';
 }
-
-function startReplace(id) {
-  var d = findDoc(id);
-  if (d.kind === 'リンク') {
-    openModal('リンクを差し替え', '<div class="field"><label>新しいURL</label><input type="url" id="newUrl" value="' + esc(d.viewUrl) + '"></div>', [
-      { label: 'やめる' },
-      { label: '差し替える', cls: 'btn-primary', fn: function (btn) {
-        var u = $('newUrl').value.trim();
-        runBusy(btn, '送信中…', api('replaceDoc', { docId: id, url: u }), function () { toast('差し替えました'); reloadAll(); });
-      } }
+function drawUrgent() {
+  var el = $('urgentLine');
+  if (!C.urgent) { el.innerHTML = ''; return; }
+  var withMail = targetMailCount();
+  var left = INFO.mailLeft;
+  el.innerHTML = '<p class="banner" style="margin:4px 0 8px">至急の連絡は、通知に加えてメールもすぐ送ります（' + withMail + '家庭）。' +
+    (left === null || left === undefined ? '' : '<br>メールは今日あと' + left + '通送れます。') +
+    (left !== null && left !== undefined && left < withMail ? '<br>足りないため、一部の家庭にはメールが届きません。' : '') + '</p>';
+}
+function targetMailCount() {
+  var f = INFO.families, n = 0;
+  for (var i = 0; i < f.length; i++) if (f[i].email && famInTarget(f[i])) n++;
+  return n;
+}
+function famInTarget(fm) {
+  if (C.targetType === '全家庭') return true;
+  if (C.targetType === '家庭') return C.fams.indexOf(fm.id) >= 0;
+  if (!C.tags.length) return false;
+  for (var j = 0; j < C.tags.length; j++) if (fm.tags.indexOf(C.tags[j]) < 0) return false;
+  return true;
+}
+function drawSchedule() {
+  var el = $('schLine');
+  if (!C.schedule) { el.innerHTML = ''; return; }
+  if (!C.scheduleAt) C.scheduleAt = nextMorning();
+  el.innerHTML = '<input type="datetime-local" id="cAt" value="' + esc(C.scheduleAt) + '" onchange="C.scheduleAt=this.value;keep()"><p class="hint">指定した時刻から10分以内に送ります。</p>';
+}
+function setTargetType(t) { C.targetType = t; keep(); drawCompose(); }
+function toggleTag(id) { var i = C.tags.indexOf(id); if (i >= 0) C.tags.splice(i, 1); else C.tags.push(id); keep(); drawCompose(); }
+function toggleFam(id, on) { var i = C.fams.indexOf(id); if (on && i < 0) C.fams.push(id); if (!on && i >= 0) C.fams.splice(i, 1); keep(); drawCount(); drawUrgent(); }
+function useTemplate(i) {
+  if (i === '') return;
+  var t = INFO.templates[+i];
+  if ((C.title || C.body) && !window.__tplOk) {
+    openModal('定型文を使いますか', '<p>いま書いている件名と本文は、定型文に置き換わります。</p>', [
+      { label: 'やめる', fn: function () { closeModal(); $('tpl').value = ''; } },
+      { label: '置き換える', cls: 'btn-primary', fn: function () { closeModal(); applyTpl(t); } }
     ]);
     return;
   }
-  REPLACE_ID = id;
-  $('replaceInput').value = '';
-  $('replaceInput').click();
+  applyTpl(t);
+}
+function applyTpl(t) { C.title = t.title; C.body = t.body; keep(); $('cTitle').value = C.title; $('cBody').value = C.body; }
+function payload() {
+  return { id: C.id, title: C.title, body: C.body, targetType: C.targetType, target: C.targetType === 'タグ' ? C.tags : (C.targetType === '家庭' ? C.fams : []),
+    docId: C.docId, confirm: C.confirm, urgent: C.urgent, scheduleAt: C.schedule ? C.scheduleAt : '' };
+}
+function saveDraftServer() {
+  var b = $('draftBtn'); busy(b, true, '保存中…');
+  api('saveDraft', payload()).then(function (r) {
+    C.id = r.id; store(DRAFT, null); busy(b, false); toast('下書きに保存しました。ほかのスタッフも開けます');
+    history.replaceState(null, '', '#new=' + r.id);
+  }).catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+function removeDraft() {
+  openModal('下書きを消しますか', '<p>' + esc(C.title || '（件名なし）') + '</p>', [
+    { label: 'やめる' },
+    { label: '消す', cls: 'btn-danger', fn: function (b) { busy(b, true); api('deleteDraft', { id: C.id }).then(function () { closeModal(); toast('下書きを消しました'); go('#sent'); }).catch(function (e) { busy(b, false); modalError(e.message); }); } }
+  ]);
+}
+function clearCompose() {
+  openModal('書き直しますか', '<p>いま書いている内容を消して、最初から書きます。</p>', [
+    { label: 'やめる' },
+    { label: '消して書き直す', cls: 'btn-danger', fn: function () { closeModal(); store(DRAFT, null); showCompose(''); } }
+  ]);
+}
+function confirmSend() {
+  if (!C.title.trim()) { toast('件名を入れてください', true); return; }
+  if (!C.body.trim()) { toast('本文を入れてください', true); return; }
+  var n = targetCount();
+  if (!n) { toast('宛先の家庭が０家庭です。宛先を選び直してください', true); return; }
+  if (!C.schedule && !C.urgent && nightNow()) {
+    openModal('夜の時間です', '<p>' + ME.night.from + '時から翌朝' + ME.night.to + '時までは、送信予約をおすすめしています。</p>', [
+      { label: '今すぐ送る', fn: function () { closeModal(); sendSheet(); } },
+      { label: '明日の朝' + ME.night.sendAt + '時に予約', cls: 'btn-primary', fn: function () { closeModal(); C.schedule = true; C.scheduleAt = nextMorning(); keep(); drawCompose(); sendSheet(); } }
+    ]);
+    return;
+  }
+  sendSheet();
+}
+function sendSheet() {
+  var n = targetCount();
+  var doc = '';
+  for (var i = 0; i < INFO.docs.length; i++) if (INFO.docs[i].id === C.docId) doc = INFO.docs[i].title;
+  var h = '<div class="kv"><b>宛先</b><span>' + esc(targetLabel()) + '（' + n + '家庭）</span></div>' +
+    '<div class="kv"><b>件名</b><span>' + (C.urgent ? '<span class="chip chip-urgent">至急</span> ' : '') + esc(C.title) + '</span></div>' +
+    (doc ? '<div class="kv"><b>資料</b><span>' + esc(doc) + '</span></div>' : '') +
+    '<div class="kv"><b>確認ボタン</b><span>' + (C.confirm ? 'あり' : 'なし') + '</span></div>' +
+    '<div class="kv"><b>送る時刻</b><span>' + (C.schedule ? esc(fmtLocal(C.scheduleAt)) + '（予約）' : '今すぐ') + '</span></div>' +
+    (C.urgent ? '<div class="kv"><b>メール</b><span>' + targetMailCount() + '家庭にすぐ送る</span></div>' : '') +
+    '<details><summary>本文を見る</summary><div class="body-text">' + esc(C.body) + '</div></details>' +
+    '<p class="hint">送信者は「' + esc(ME.sender) + '」と表示されます。</p>';
+  openModal('この内容で送りますか', h, [
+    { label: '直す' },
+    { label: C.schedule ? '予約する' : '送る', cls: 'btn-primary', fn: doSend }
+  ]);
+}
+function doSend(b) {
+  busy(b, true);
+  api('sendMessage', payload()).then(function (r) {
+    closeModal(); store(DRAFT, null);
+    if (r.scheduled) { toast('予約しました（' + fmtTime(r.scheduled) + '）'); location.replace('#sent'); return; }
+    var n = r.notice;
+    toast(n.total + '家庭に送りました' + (n.urgentMail ? '（メール' + n.urgentMail + '通）' : ''));
+    location.replace('#d=' + r.id);
+  }).catch(function (e) { busy(b, false); modalError(e.message); });
 }
 
-function onReplaceFile() {
-  var file = $('replaceInput').files[0];
-  var d = findDoc(REPLACE_ID);
-  if (!file || !d) return;
-  openModal('訂正版に差し替えますか？', '<div class="kv"><b>資料</b>' + esc(d.title) + '</div><div class="kv"><b>新ファイル</b>' + esc(file.name) + '</div>' +
-    '<p class="meta">保護者には同じ資料として「更新」の日付付きで表示されます。旧版は非公開にしてDriveに残します。</p>', [
+/* ===== S3 送信 ===== */
+var SENT_TAB = 'sent';
+function showSent() {
+  CURRENT = 'sent';
+  setChrome('送信', { tab: 'sent', dock: '<button class="btn btn-primary btn-block" onclick="go(\'#new\')">連絡を書く</button>' });
+  loading();
+  api('listSent').then(function (r) {
+    if (CURRENT !== 'sent') return;
+    var h = '<div class="tabs"><button class="' + (SENT_TAB === 'sent' ? 'on' : '') + '" onclick="SENT_TAB=\'sent\';showSent()">送信済み</button>' +
+      '<button class="' + (SENT_TAB === 'sch' ? 'on' : '') + '" onclick="SENT_TAB=\'sch\';showSent()">予約（' + r.scheduled.length + '）</button>' +
+      '<button class="' + (SENT_TAB === 'draft' ? 'on' : '') + '" onclick="SENT_TAB=\'draft\';showSent()">下書き（' + r.drafts.length + '）</button></div>';
+    if (SENT_TAB === 'sent') h += r.sent.length ? sentRows(r.sent) : '<div class="card empty">まだ送った連絡はありません。</div>';
+    if (SENT_TAB === 'draft') h += r.drafts.length ? draftRows(r.drafts) : '<div class="card empty">下書きはありません。</div>';
+    if (SENT_TAB === 'sch') {
+      if (!r.scheduled.length) h += '<div class="card empty">予約はありません。</div>';
+      else {
+        h += '<div class="list">';
+        for (var i = 0; i < r.scheduled.length; i++) {
+          var s = r.scheduled[i];
+          h += '<button class="row" onclick="go(\'#new=' + esc(s.id) + '\')"><span class="row-title">' + esc(s.title) + '</span><span class="row-meta">' + esc(fmtTime(s.scheduleAt)) + 'に送る　' + esc(s.target) + '</span></button>';
+        }
+        h += '</div><p class="hint">押すと、内容や時刻を直せます。予約をやめるときは、開いて「下書きに保存」を押してください。</p>';
+      }
+    }
+    view(h);
+  }).catch(failView);
+}
+
+/* ===== S4 配信状況 ===== */
+function showDelivery(id) {
+  CURRENT = 'delivery';
+  setChrome('配信状況', { back: true, tab: 'sent' });
+  loading();
+  api('getDelivery', { id: id }).then(function (d) {
+    if (CURRENT !== 'delivery') return;
+    var total = d.rows.length, read = 0, conf = 0, i;
+    for (i = 0; i < total; i++) { if (d.rows[i].readAt) read++; if (d.rows[i].confirmedAt) conf++; }
+    var h = '<div class="card">' + (d.urgent ? '<span class="chip chip-urgent">至急</span> ' : '') + '<h2 style="display:inline">' + esc(d.title) + '</h2>' +
+      '<div class="row-meta" style="margin:6px 0 10px">' + esc(fmtTime(d.at)) + '　' + esc(d.target) + (d.corrected ? '<span class="chip chip-gray">訂正（' + esc(fmtTime(d.corrected)) + '）</span>' : '') +
+      (d.state === '取り消し' ? '<span class="chip chip-gray">取り消し</span>' : '') + '</div>';
+    if (d.confirm) h += '<div>確認 <b>' + conf + '／' + total + '</b>家庭</div><div class="bar"><i style="width:' + (total ? Math.round(conf / total * 100) : 0) + '%"></i></div>';
+    h += '<div>見た <b>' + read + '／' + total + '</b>家庭</div><div class="bar"><i style="width:' + (total ? Math.round(read / total * 100) : 0) + '%"></i></div>';
+    h += '<details><summary>本文</summary><div class="body-text">' + esc(d.body) + (d.docTitle ? '\n\n資料：' + esc(d.docTitle) : '') + '</div></details></div>';
+    h += '<h3>家庭ごと</h3><div class="list">';
+    for (i = 0; i < total; i++) {
+      var r = d.rows[i];
+      var st = d.confirm ? (r.confirmedAt ? '<span class="chip chip-ok">確認済み</span>' : (r.readAt ? '<span class="chip chip-warn">見たが未確認</span>' : '<span class="chip chip-warn">まだ見ていない</span>')) :
+        (r.readAt ? '<span class="chip chip-ok">見た</span>' : '<span class="chip chip-warn">まだ見ていない</span>');
+      h += '<div class="dl-row"><div><div class="nm">' + esc(r.name) + '</div><div class="row-meta" style="margin-top:0">' +
+        (r.registered ? '知らせ：' + esc(r.method) : '未登録') + (r.confirmedAt ? '　' + esc(fmtTime(r.confirmedAt)) : (r.readAt ? '　' + esc(fmtTime(r.readAt)) : '')) + '</div></div>' + st + '</div>';
+    }
+    h += '</div>';
+    view(h);
+    if (d.state === '送信済み') {
+      var pending = d.confirm ? total - conf : total - read;
+      setDock('<div class="btn-row">' + (pending ? '<button class="btn btn-primary" id="reBtn" onclick="doRenotify(\'' + esc(id) + '\',' + pending + ')">まだの' + pending + '家庭に再通知</button>' : '') +
+        '<button class="btn btn-ghost" onclick="openCorrect(\'' + esc(id) + '\')">訂正</button><button class="btn btn-danger" onclick="doCancel(\'' + esc(id) + '\')">取り消し</button></div>');
+      window.__cur = d;
+    }
+  }).catch(failView);
+}
+function doRenotify(id, n) {
+  openModal('再通知しますか', '<p>' + (window.__cur.confirm ? '確認がまだ' : 'まだ見ていない') + 'の' + n + '家庭に、もう一度知らせます。通知が届かない家庭には、19時ごろのまとめメールでもう一度知らせます。</p>', [
     { label: 'やめる' },
-    { label: '差し替える', cls: 'btn-primary', fn: function (btn) {
-      var p = readFileB64(file).then(function (b64) {
-        return api('replaceDoc', { docId: d.id, fileName: file.name, mimeType: file.type, base64: b64 });
-      });
-      runBusy(btn, '送信中…', p, function () { toast('差し替えました'); reloadAll(); });
+    { label: '再通知する', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('renotify', { id: id }).then(function (r) { closeModal(); toast('通知' + r.push + '家庭、まとめメール' + r.mail + '家庭'); showDelivery(id); })
+        .catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+function openCorrect(id) {
+  var d = window.__cur;
+  openModal('連絡を訂正する', '<label class="lbl" for="corTitle">件名</label><input type="text" id="corTitle" value="' + esc(d.title) + '">' +
+    '<label class="lbl" for="corBody">本文</label><textarea id="corBody" style="min-height:180px">' + esc(d.body) + '</textarea>' +
+    '<label class="check"><input type="checkbox" id="corPush" checked>「連絡が訂正されました」と通知する</label><p class="hint">保護者の画面には「訂正」と表示されます。</p>', [
+    { label: 'やめる' },
+    { label: '訂正する', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('correctMessage', { id: id, title: $('corTitle').value, body: $('corBody').value, renotify: $('corPush').checked })
+        .then(function () { closeModal(); toast('訂正しました'); showDelivery(id); }).catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+function doCancel(id) {
+  openModal('取り消しますか', '<p>保護者の画面から、この連絡が消えます。すでに届いた通知やメールは取り消せません。必要なら、取り消したことを別の連絡で伝えてください。</p>', [
+    { label: 'やめる' },
+    { label: '取り消す', cls: 'btn-danger', fn: function (b) {
+      busy(b, true);
+      api('cancelMessage', { id: id }).then(function () { closeModal(); toast('取り消しました'); showDelivery(id); }).catch(function (e) { busy(b, false); modalError(e.message); });
     } }
   ]);
 }
 
-function deleteDoc(id) {
-  var d = findDoc(id);
-  openModal('資料を削除しますか？', '<div class="kv"><b>資料</b>' + esc(d.title) + '</div><p class="meta">保護者ポータルから見えなくなります。ファイルは非公開にしてDriveに残します。</p>', [
+/* ===== S5 受信・S6 やりとり ===== */
+var INBOX_TAB = '未対応';
+function showInbox() {
+  CURRENT = 'inbox';
+  setChrome('受信', { tab: 'inbox' });
+  loading();
+  api('listInbox').then(function (r) {
+    if (CURRENT !== 'inbox') return;
+    var list = [], wait = 0;
+    for (var i = 0; i < r.threads.length; i++) { if (r.threads[i].status === '未対応') wait++; if (r.threads[i].status === INBOX_TAB) list.push(r.threads[i]); }
+    setBadge(wait);
+    var h = '<div class="tabs"><button class="' + (INBOX_TAB === '未対応' ? 'on' : '') + '" onclick="INBOX_TAB=\'未対応\';showInbox()">未対応（' + wait + '）</button>' +
+      '<button class="' + (INBOX_TAB === '対応済み' ? 'on' : '') + '" onclick="INBOX_TAB=\'対応済み\';showInbox()">対応済み</button></div>';
+    h += list.length ? threadRows(list) : '<div class="card empty">' + (INBOX_TAB === '未対応' ? '未対応の受信はありません。' : 'ありません。') + '</div>';
+    h += '<p class="hint">保護者からの連絡と、連絡への返信がここに届きます。スタッフ全員で見ています。</p>';
+    view(h);
+  }).catch(failView);
+}
+function showThread(id, fid) {
+  CURRENT = 'thread';
+  setChrome('やりとり', { back: true, tab: 'inbox' });
+  loading();
+  api('getThread', { id: id, familyId: fid }).then(function (t) {
+    if (CURRENT !== 'thread') return;
+    var h = '<div class="card"><h2>' + esc(t.name) + '</h2>';
+    h += t.fromFamily ? '<p class="muted small">保護者からの連絡</p>' : '<p class="muted small">連絡「' + esc(t.title) + '」への返信</p>';
+    h += '<p>' + (t.status === '未対応' ? '<span class="chip chip-warn">未対応</span>' : '<span class="chip chip-ok">対応済み' + (t.by ? '（' + esc(t.by) + '）' : '') + '</span>') + '</p></div>';
+    if (t.fromFamily) h += '<div class="post post-them"><div class="post-meta">保護者　' + esc(fmtTime(t.at)) + '</div><div class="body-text">' + linkify(t.body) + '</div></div>';
+    else h += '<details><summary>元の連絡</summary><div class="body-text">' + esc(t.body) + '</div></details>';
+    for (var i = 0; i < t.posts.length; i++) {
+      var p = t.posts[i], mine = p.from === 'スタッフ';
+      h += '<div class="post ' + (mine ? 'post-me' : 'post-them') + '"><div class="post-meta">' + esc(p.label) + '　' + esc(fmtTime(p.at)) + '</div><div class="body-text">' + linkify(p.body) + '</div></div>';
+    }
+    h += '<div class="card"><label class="lbl" for="rep" style="margin-top:0">返信する</label><textarea id="rep" style="min-height:100px"></textarea>' +
+      '<p class="hint">保護者には「' + esc(ME.sender) + '」と表示されます。送ると「対応済み」になります。</p>' +
+      '<button class="btn btn-primary btn-block" style="margin-top:10px" id="repBtn" onclick="sendStaffReply(\'' + esc(id) + '\',\'' + esc(fid) + '\')">送る</button></div>';
+    h += '<button class="btn btn-ghost btn-block" onclick="toggleDone(\'' + esc(id) + '\',\'' + esc(fid) + '\',\'' + (t.status === '未対応' ? '対応済み' : '未対応') + '\')">' +
+      (t.status === '未対応' ? '返信せずに対応済みにする' : '未対応にもどす') + '</button>';
+    view(h);
+    refreshMe();
+  }).catch(failView);
+}
+function sendStaffReply(id, fid) {
+  var t = $('rep').value.trim();
+  if (!t) { toast('返信の内容を書いてください', true); return; }
+  var b = $('repBtn'); busy(b, true);
+  api('postReply', { id: id, familyId: fid, body: t }).then(function () { toast('送りました'); showThread(id, fid); })
+    .catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+function toggleDone(id, fid, st) {
+  api('setThreadStatus', { id: id, familyId: fid, status: st }).then(function () { toast(st + 'にしました'); showThread(id, fid); }).catch(function (e) { toast(e.message, true); });
+}
+
+/* ===== S7 資料 ===== */
+var DOCS = null;
+function showDocs() {
+  CURRENT = 'docs';
+  setChrome('資料', { tab: 'docs', dock: '<button class="btn btn-primary btn-block" onclick="editDoc(null)">資料を載せる</button>' });
+  loading();
+  Promise.all([api('listDocs'), api('composeInfo')]).then(function (r) {
+    if (CURRENT !== 'docs') return;
+    DOCS = r[0].docs; INFO = r[1];
+    if (!DOCS.length) { view('<div class="card empty">まだ資料はありません。<br>参加計画や通信を載せると、宛先の家庭の「資料」に並びます。</div>'); return; }
+    var h = '<div class="list">';
+    for (var i = 0; i < DOCS.length; i++) {
+      var d = DOCS[i];
+      h += '<button class="row" onclick="editDoc(' + i + ')"><span class="row-title">' + esc(d.title) + '</span><span class="row-meta">' +
+        esc(d.eventName || d.category || 'そのほか') + '　見せる：' + esc(d.target) + '　' + esc(fmtDate(d.replacedAt || d.postedAt)) +
+        (d.replacedAt ? '<span class="chip chip-warn">差し替え</span>' : '') + (d.kind === 'リンク' ? '<span class="chip chip-gray">リンク</span>' : '') + '</span></button>';
+    }
+    view(h + '</div>');
+  }).catch(failView);
+}
+var DOC_EDIT = null;
+function editDoc(i) {
+  var d = i === null ? { id: '', title: '', category: '', eventId: '', targetType: '全家庭', targetIds: [], kind: 'ファイル', url: '' } : DOCS[i];
+  DOC_EDIT = { id: d.id, targetType: d.targetType || '全家庭', tags: d.targetType === 'タグ' ? d.targetIds.slice() : [], fams: d.targetType === '家庭' ? d.targetIds.slice() : [], kind: d.kind };
+  var ev = '<option value="">大会に付けない</option>';
+  for (var e = 0; e < INFO.events.length; e++) ev += '<option value="' + esc(INFO.events[e].id) + '"' + (d.eventId === INFO.events[e].id ? ' selected' : '') + '>' + esc(INFO.events[e].name) + '</option>';
+  var h = '<label class="lbl" for="dTitle">題名</label><input type="text" id="dTitle" value="' + esc(d.title) + '" placeholder="例：参加計画（三重遠征）">' +
+    '<label class="lbl" for="dEv">大会</label><select id="dEv">' + ev + '</select>' +
+    '<label class="lbl" for="dCat">分類（大会に付けないとき）</label><input type="text" id="dCat" value="' + esc(d.category) + '" placeholder="例：通信、年間予定">' +
+    '<label class="lbl">見せる家庭</label><div id="docTarget"></div>' +
+    '<label class="lbl">中身</label><div class="tabs"><button id="kF" onclick="docKind(\'ファイル\')">ファイル</button><button id="kL" onclick="docKind(\'リンク\')">リンク</button></div>' +
+    '<div id="kindF"><input type="file" id="dFile" accept=".pdf,image/*,.xlsx,.docx,.pptx"><p class="hint">５MBまで。' + (d.id && d.kind === 'ファイル' ? '選ぶと差し替えになり、保護者の画面に「差し替え」と出ます。' : 'PDFがおすすめです。') + '</p></div>' +
+    '<div id="kindL"><input type="text" id="dUrl" value="' + esc(d.url) + '" placeholder="https://"></div>';
+  openModal(d.id ? '資料を直す' : '資料を載せる', h, (d.id ? [{ label: '削除', cls: 'btn-danger', fn: function (b) { deleteDocAsk(d); } }] : []).concat([
+    { label: 'やめる' }, { label: '保存', cls: 'btn-primary', fn: saveDocNow }
+  ]));
+  drawDocTarget(); docKind(DOC_EDIT.kind);
+}
+function docKind(k) { DOC_EDIT.kind = k; $('kF').className = k === 'ファイル' ? 'on' : ''; $('kL').className = k === 'リンク' ? 'on' : ''; $('kindF').hidden = k !== 'ファイル'; $('kindL').hidden = k !== 'リンク'; }
+function drawDocTarget() {
+  var T = DOC_EDIT;
+  var h = '<div class="tabs">' + ['全家庭', 'タグ', '家庭'].map(function (t) { return '<button class="' + (T.targetType === t ? 'on' : '') + '" onclick="DOC_EDIT.targetType=\'' + t + '\';drawDocTarget()">' + (t === 'タグ' ? 'タグ' : (t === '家庭' ? '家庭' : t)) + '</button>'; }).join('') + '</div>';
+  if (T.targetType === 'タグ') {
+    h += '<div class="pick">';
+    for (var i = 0; i < INFO.tags.length; i++) h += '<button class="' + (T.tags.indexOf(INFO.tags[i].id) >= 0 ? 'on' : '') + '" onclick="tgl(DOC_EDIT.tags,\'' + esc(INFO.tags[i].id) + '\');drawDocTarget()">' + esc(INFO.tags[i].name) + '</button>';
+    h += '</div>';
+  }
+  if (T.targetType === '家庭') {
+    h += '<div class="fam-pick">';
+    for (var f = 0; f < INFO.families.length; f++) h += '<label class="check"><input type="checkbox" ' + (T.fams.indexOf(INFO.families[f].id) >= 0 ? 'checked' : '') + ' onchange="tgl(DOC_EDIT.fams,\'' + esc(INFO.families[f].id) + '\')">' + esc(INFO.families[f].name) + ' 保護者</label>';
+    h += '</div>';
+  }
+  $('docTarget').innerHTML = h;
+}
+function tgl(arr, id) { var i = arr.indexOf(id); if (i >= 0) arr.splice(i, 1); else arr.push(id); }
+function saveDocNow(b) {
+  var T = DOC_EDIT;
+  var data = { id: T.id, title: $('dTitle').value, eventId: $('dEv').value, category: $('dCat').value, targetType: T.targetType,
+    target: T.targetType === 'タグ' ? T.tags : (T.targetType === '家庭' ? T.fams : []) };
+  var send = function () {
+    busy(b, true, '保存中…');
+    api('saveDoc', data).then(function (r) { closeModal(); toast(r.replaced ? '差し替えました' : '保存しました'); showDocs(); })
+      .catch(function (e) { busy(b, false); modalError(e.message); });
+  };
+  if (T.kind === 'リンク') { data.url = $('dUrl').value; send(); return; }
+  var file = $('dFile').files[0];
+  if (!file) { if (T.id) { send(); return; } modalError('ファイルを選んでください。'); return; }
+  if (file.size > 5 * 1024 * 1024) { modalError('ファイルが５MBを超えています。小さくしてから選んでください。'); return; }
+  var fr = new FileReader();
+  fr.onload = function () { data.base64 = String(fr.result).split(',')[1]; data.fileName = file.name; data.mimeType = file.type || 'application/octet-stream'; send(); };
+  fr.onerror = function () { modalError('ファイルを読めませんでした。'); };
+  fr.readAsDataURL(file);
+}
+function deleteDocAsk(d) {
+  openModal('資料を削除しますか', '<p>' + esc(d.title) + '</p><p>保護者の画面から消えます。</p>', [
     { label: 'やめる' },
-    { label: '削除する', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '処理中…', api('deleteDoc', { docId: id }), function () { toast('削除しました'); reloadAll(); });
+    { label: '削除', cls: 'btn-danger', fn: function (b) { busy(b, true); api('deleteDoc', { id: d.id }).then(function () { closeModal(); toast('削除しました'); showDocs(); }).catch(function (e) { busy(b, false); modalError(e.message); }); } }
+  ]);
+}
+
+/* ===== S8 大会（第１段階は一覧と登録だけ） ===== */
+var EVENTS = [];
+function showEvents() {
+  CURRENT = 'events';
+  setChrome('大会', { back: true, tab: 'more', dock: ME.admin ? '<button class="btn btn-primary btn-block" onclick="editEvent(null)">大会を追加</button>' : '' });
+  loading();
+  Promise.all([api('listEvents'), api('composeInfo')]).then(function (r) {
+    if (CURRENT !== 'events') return;
+    EVENTS = r[0].events; INFO = r[1];
+    var h = '<div class="banner banner-theme">写真・結果は次の段階で使えるようになります。いまは大会の登録と、資料の整理に使えます。</div>';
+    if (!EVENTS.length) h += '<div class="card empty">大会はまだありません。</div>';
+    else {
+      h += '<div class="list">';
+      for (var i = 0; i < EVENTS.length; i++) {
+        var e = EVENTS[i];
+        h += '<button class="row" onclick="' + (ME.admin ? 'editEvent(' + i + ')' : '') + '"><span class="row-title">' + esc(e.name) + '</span><span class="row-meta">' +
+          esc(fmtDate(e.start)) + (e.end && e.end !== e.start ? '〜' + esc(fmtDate(e.end)) : '') + (e.place ? '　' + esc(e.place) : '') + '</span></button>';
+      }
+      h += '</div>';
+    }
+    view(h);
+  }).catch(failView);
+}
+function editEvent(i) {
+  var e = i === null ? { id: '', name: '', start: '', end: '', place: '', tags: [], scoreId: '' } : EVENTS[i];
+  var tags = e.tags.slice();
+  window.__evTags = tags;
+  var tg = '';
+  for (var t = 0; t < INFO.tags.length; t++) tg += '<button class="' + (tags.indexOf(INFO.tags[t].id) >= 0 ? 'on' : '') + '" onclick="tgl(window.__evTags,\'' + esc(INFO.tags[t].id) + '\');this.className=this.className?\'\':\'on\'">' + esc(INFO.tags[t].name) + '</button>';
+  openModal(e.id ? '大会を直す' : '大会を追加', '<label class="lbl" for="eName">大会名</label><input type="text" id="eName" value="' + esc(e.name) + '">' +
+    '<div class="grid2"><div><label class="lbl" for="eStart">始まる日</label><input type="date" id="eStart" value="' + esc(String(e.start).replace(/\//g, '-')) + '"></div>' +
+    '<div><label class="lbl" for="eEnd">終わる日</label><input type="date" id="eEnd" value="' + esc(String(e.end).replace(/\//g, '-')) + '"></div></div>' +
+    '<label class="lbl" for="ePlace">会場</label><input type="text" id="ePlace" value="' + esc(e.place) + '">' +
+    '<label class="lbl">参加するチーム（タグ）</label><div class="pick">' + tg + '</div>' +
+    '<label class="lbl" for="eScore">スコアシステムの大会ID（あとで入れてもよい）</label><input type="text" id="eScore" value="' + esc(e.scoreId) + '">', [
+    { label: 'やめる' },
+    { label: '保存', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('adminSaveEvent', { id: e.id, name: $('eName').value, start: $('eStart').value, end: $('eEnd').value, place: $('ePlace').value, tags: window.__evTags, scoreId: $('eScore').value })
+        .then(function () { closeModal(); toast('保存しました'); showEvents(); }).catch(function (er) { busy(b, false); modalError(er.message); });
     } }
   ]);
 }
 
-// ===== 管理者メニュー =====
-function loadAdmin() {
-  $('adminBody').className = 'card center';
-  $('adminBody').innerHTML = '読み込み中…';
-  return api('adminInit').then(function (j) {
-    ADMIN = j;
-    $('adminBody').className = 'card';
-    renderAdmin();
-  }).catch(function (err) {
-    $('adminBody').className = 'card';
-    $('adminBody').innerHTML = '<div class="err">読み込めませんでした：' + esc(err.message) + '</div>';
-  });
-}
-
-function afterAdminChange(msg) {
-  toast(msg);
-  loadAdmin();
-  reloadAll();
-}
-
-function showSub(name) {
-  CURRENT_SUB = name;
-  var btns = document.querySelectorAll('.sub-tabs button');
-  for (var i = 0; i < btns.length; i++) btns[i].className = btns[i].getAttribute('data-sub') === name ? 'active' : '';
-  if (ADMIN) renderAdmin();
-}
-
-function renderAdmin() {
-  if (CURRENT_SUB === 'members') renderMembers();
-  else if (CURRENT_SUB === 'events') renderEvents();
-  else renderStaffAdmin();
-}
-
-function findIn(list, id) {
-  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
-  return null;
-}
-
-// --- 名簿 ---
-function renderMembers() {
-  var ms = ADMIN.members;
-  var missing = 0, unreg = 0, k;
-  for (k = 0; k < ms.length; k++) {
-    if (!ms[k].code || !ms[k].id) missing++;
-    else if (!ms[k].registered) unreg++;
+/* ===== その他・S9 設定 ===== */
+function showMore() {
+  CURRENT = 'more';
+  setChrome('その他', { tab: 'more' });
+  var h = '<div class="list"><button class="row" onclick="go(\'#events\')"><span class="row-title">大会</span></button>' +
+    '<button class="row" onclick="go(\'#settings\')"><span class="row-title">設定（通知・この端末）</span></button></div>';
+  if (ME.admin) {
+    h += '<h3>管理</h3><div class="list">' +
+      '<button class="row" onclick="go(\'#a-fam\')"><span class="row-title">家庭</span><span class="row-meta">追加・登録コード・タグ・停止</span></button>' +
+      '<button class="row" onclick="go(\'#a-cards\')"><span class="row-title">登録カードの印刷</span></button>' +
+      '<button class="row" onclick="go(\'#a-tags\')"><span class="row-title">タグ</span><span class="row-meta">男子・女子・A・B など</span></button>' +
+      '<button class="row" onclick="go(\'#a-tpl\')"><span class="row-title">定型文</span></button>' +
+      '<button class="row" onclick="go(\'#a-staff\')"><span class="row-title">スタッフ</span></button>' +
+      '<button class="row" onclick="go(\'#a-log\')"><span class="row-title">操作の記録</span></button></div>';
   }
-  var h = '<div class="actions" style="margin:0 0 12px">' +
-    '<button class="btn btn-primary" onclick="editMember(\'\')">家庭を追加</button>';
-  if (missing) h += '<button class="btn btn-outline" onclick="issueCodes(' + missing + ')">未発行の' + missing + '家庭にコードを発行</button>';
-  if (ms.length - missing > 0) h += '<button class="btn btn-outline" onclick="printCards(false)">配布カードを印刷（全家庭）</button>';
-  if (unreg) h += '<button class="btn btn-outline" onclick="printCards(true)">未登録の' + unreg + '家庭だけ印刷</button>';
-  h += '</div>';
-  h += '<p class="meta" style="margin-top:0">' + ms.length + '家庭（登録済み ' + (ms.length - missing - unreg) + '・未登録 ' + unreg + '）。' +
-    '保護者は配布カードのQRを読み取り、メールアドレスと同意を登録します。メールアドレスは管理者にも表示されません。</p>';
-  h += '<table class="list"><tr><th>選手</th><th>区分・タグ</th><th>コード</th><th>登録</th><th></th></tr>';
-  for (var i = 0; i < ms.length; i++) {
-    var m = ms[i];
-    h += '<tr><td><b>' + esc(m.player) + '</b></td>' +
-      '<td>' + esc(m.gender) + (m.team ? '・' + esc(m.team) : '') + (m.tags ? '<div class="meta">' + esc(m.tags.split('|').join('、')) + '</div>' : '') + '</td>' +
-      '<td class="code">' + esc(m.code || '未発行') + '</td>' +
-      '<td>' + (m.registered ? '<span class="stat ok">登録済み</span><div class="meta">通知先 ' + m.mailCount + '件</div>' : '<span class="stat warn">未登録</span>') + '</td>' +
-      '<td><div class="actions" style="margin:0">';
-    if (m.id) h += '<button class="btn btn-outline" onclick="editMember(\'' + m.id + '\')">編集</button>';
-    if (m.code) h += '<button class="btn btn-outline" onclick="copyText(parentUrl(\'' + m.code + '\'), \'保護者用URLを\')">URLコピー</button>';
-    if (m.registered) h += '<button class="btn btn-outline" onclick="resetReg(\'' + m.id + '\')">登録やり直し</button>';
-    if (m.id && m.code) h += '<button class="btn btn-danger" onclick="regen(\'member\', \'' + m.id + '\')">再発行</button>';
-    h += '</div></td></tr>';
-  }
-  h += '</table>';
-  $('adminBody').innerHTML = h;
+  h += '<p class="hint center" style="margin-top:20px">' + esc(ME.systemName || '強化指定事業システム') + '</p>';
+  view(h);
 }
-
-function resetReg(id) {
-  var m = findIn(ADMIN.members, id);
-  openModal('登録をやり直しますか？', '<p>' + esc(m.player) + ' 保護者の通知メールと同意の記録を消します。次にポータルを開いたとき、もう一度登録画面が出ます。メールアドレスを間違えたときなどに使ってください。</p><p class="meta">アクセスコードとURLは変わりません。</p>', [
+function showSettings() {
+  CURRENT = 'settings';
+  setChrome('設定', { back: true, tab: 'more' });
+  loading();
+  Promise.all([refreshMe(), api('listDevices')]).then(function (r) {
+    var me = r[0], devs = r[1], on = me.device.notify === 'オン';
+    var h = '<h3 style="margin-top:4px">この端末の通知</h3><div class="card"><p>' + (on ? '保護者からの連絡や返信が届くと、<b>通知</b>でお知らせします。' : '通知はオフです。') + '</p>';
+    if (on) h += '<div class="btn-row"><button class="btn btn-ghost" id="testBtn" onclick="testPush()">通知のテスト</button><button class="btn btn-ghost" onclick="pushOffStaff()">通知をオフ</button></div>';
+    else if (me.pushReady && pushCapable() && !(isIOS() && !isStandalone())) h += '<button class="btn btn-primary btn-block" id="pushOnBtn" onclick="pushOnStaff()">通知をオン</button>';
+    else if (isIOS() && !isStandalone()) h += '<p class="hint">iPhoneで通知を受けるには、ホーム画面に追加して、そこから開いてください。</p>';
+    else if (!me.pushReady) h += '<p class="hint">通知の準備（Firebase）がまだです。</p>';
+    else h += '<p class="hint">この端末では通知が使えません。</p>';
+    h += '</div><h3>この端末の登録</h3><div class="list">';
+    for (var i = 0; i < devs.devices.length; i++) {
+      var d = devs.devices[i];
+      h += '<div class="row" style="cursor:default"><span class="row-title">' + esc(d.name) + (d.self ? '　<span class="chip chip-theme">この端末</span>' : '') + '</span>' +
+        '<span class="row-meta">最後に使った日：' + esc(fmtDate(d.lastUsed)) + '<button class="link" onclick="removeDevStaff(\'' + esc(d.id) + '\',' + (d.self ? 'true' : 'false') + ')">登録解除</button></span></div>';
+    }
+    h += '</div>';
+    view(h);
+  }).catch(failView);
+}
+function pushOnStaff() {
+  var b = $('pushOnBtn'); busy(b, true, '設定中…');
+  getPushToken(onForeground).then(function (t) { return api('savePushToken', { token: t }).then(function () { store('icgr_staff_token', t); }); })
+    .then(function () { toast('通知をオンにしました'); showSettings(); }).catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+function pushOffStaff() { api('updateSettings', { notify: 'オフ' }).then(function () { toast('通知をオフにしました'); showSettings(); }).catch(function (e) { toast(e.message, true); }); }
+function testPush() { var b = $('testBtn'); busy(b, true); api('sendTestPush').then(function () { busy(b, false); toast('テストの通知を送りました'); }).catch(function (e) { busy(b, false); toast(e.message, true); }); }
+function removeDevStaff(id, self) {
+  openModal('登録を解除しますか', '<p>' + (self ? 'この端末では、もう一度登録コードで登録するまで使えなくなります。' : 'その端末では使えなくなります。') + '</p>', [
     { label: 'やめる' },
-    { label: 'やり直す', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '処理中…', api('resetRegistration', { id: id }), function () { afterAdminChange('登録をリセットしました'); });
+    { label: '登録解除', cls: 'btn-danger', fn: function (b) {
+      busy(b, true);
+      api('removeDevice', { id: id }).then(function (r) { closeModal(); if (r.self) { store(KEY, null); showRegister(); } else { toast('登録を解除しました'); showSettings(); } })
+        .catch(function (e) { busy(b, false); modalError(e.message); });
     } }
   ]);
 }
 
-// ===== 配布カード =====
-function printCards(onlyUnreg) {
-  if (typeof QRCode === 'undefined') { toast('QRコードの部品を読み込めませんでした。通信状態を確認してください', true); return; }
-  var list = [];
-  for (var i = 0; i < ADMIN.members.length; i++) {
-    var m = ADMIN.members[i];
-    if (!m.id || !m.code) continue;
-    if (onlyUnreg && m.registered) continue;
-    list.push(m);
+/* ===== A1 家庭 ===== */
+var FAMS = null;
+function loadFams() { return api('adminListFamilies').then(function (r) { FAMS = r; return r; }); }
+function tagName(id) { for (var i = 0; i < FAMS.tags.length; i++) if (FAMS.tags[i].id === id) return FAMS.tags[i].name; return ''; }
+function showFamilies() {
+  CURRENT = 'a-fam';
+  setChrome('家庭', { back: true, tab: 'more', dock: '<button class="btn btn-primary btn-block" onclick="editFamily(null)">家庭を追加</button>' });
+  loading();
+  loadFams().then(function (r) {
+    if (CURRENT !== 'a-fam') return;
+    var reg = 0, push = 0, i;
+    for (i = 0; i < r.families.length; i++) { if (r.families[i].registered) reg++; if (r.families[i].push) push++; }
+    var h = '<div class="grid2"><div class="tile"><b>' + reg + '／' + r.families.length + '</b>登録済み</div><div class="tile"><b>' + push + '</b>通知で受け取る家庭</div></div>';
+    h += '<div class="btn-row" style="margin:12px 0"><button class="btn btn-ghost" onclick="go(\'#a-cards\')">登録カードの印刷</button></div>';
+    if (!r.families.length) h += '<div class="card empty">家庭はまだありません。「家庭を追加」から選手名を入れてください。</div>';
+    else {
+      h += '<div class="list">';
+      for (i = 0; i < r.families.length; i++) {
+        var f = r.families[i], tg = [];
+        for (var t = 0; t < f.tags.length; t++) tg.push(tagName(f.tags[t]));
+        h += '<button class="row" onclick="editFamily(' + i + ')"><span class="row-title">' + esc(f.name) + ' 保護者</span><span class="row-meta">' +
+          (f.status === '停止' ? '<span class="chip chip-gray">停止</span>' : (f.registered ? '<span class="chip chip-ok">登録済み</span>' : '<span class="chip chip-warn">未登録</span>')) +
+          (f.registered ? '端末' + f.devices + '台　' + (f.push ? '通知' : 'メール') : '') + (tg.length ? '　' + esc(tg.join('・')) : '') + '</span></button>';
+      }
+      h += '</div>';
+    }
+    view(h);
+  }).catch(failView);
+}
+function editFamily(i) {
+  var f = i === null ? { id: '', name: '', playerId: '', gender: '', tags: [], status: '利用中', memo: '', code: '' } : FAMS.families[i];
+  window.__famTags = f.tags.slice();
+  var tg = '';
+  for (var t = 0; t < FAMS.tags.length; t++) {
+    var tn = FAMS.tags[t].name;
+    if (tn === '男子' || tn === '女子') continue;
+    tg += '<button class="' + (f.tags.indexOf(FAMS.tags[t].id) >= 0 ? 'on' : '') + '" onclick="tgl(window.__famTags,\'' + esc(FAMS.tags[t].id) + '\');this.className=this.className?\'\':\'on\'">' + esc(tn) + '</button>';
   }
-  if (!list.length) { toast('印刷する家庭がありません', true); return; }
-  var area = $('printArea');
-  var h = '';
-  for (var p = 0; p < list.length; p += 8) {
-    h += '<div class="card-sheet">';
-    for (var j = p; j < Math.min(p + 8, list.length); j++) {
-      var c = list[j];
-      h += '<div class="dcard">' +
-        '<div class="d-sys">強化指定事業 保護者ポータル　登録カード</div>' +
-        '<div><p class="d-name">' + esc(c.player) + ' 保護者様</p>' +
-        '<ol><li>右のQRコードをスマホのカメラで読み取る</li>' +
-        '<li>メールアドレスを入力し、同意して「登録する」</li>' +
-        '<li>ホーム画面に追加すると、次から1タップで開けます</li></ol></div>' +
-        '<div class="d-qr" id="qr-' + esc(c.id) + '"></div>' +
-        '<div class="d-code"><span class="d-warn">このカードはご家庭の外に出さないでください</span>' +
-        '<span>コード <b>' + esc(c.code) + '</b></span></div></div>';
+  var h = '<label class="lbl" for="fName">選手名</label><input type="text" id="fName" value="' + esc(f.name) + '" placeholder="例：岩手 太郎">' +
+    '<p class="hint">保護者の氏名は入れません。画面には「選手名 保護者」と出ます。</p>' +
+    '<label class="lbl" for="fGender">男子・女子</label><select id="fGender"><option value="">選ぶ</option><option' + (f.gender === '男子' ? ' selected' : '') + '>男子</option><option' + (f.gender === '女子' ? ' selected' : '') + '>女子</option></select>' +
+    '<p class="hint">「男子」「女子」のタグは自動で付きます。</p>' +
+    (tg ? '<label class="lbl">タグ</label><div class="pick">' + tg + '</div>' : '') +
+    '<label class="lbl" for="fPid">選手ID（スコアシステムと合わせるとき）</label><input type="text" id="fPid" value="' + esc(f.playerId) + '">' +
+    '<label class="lbl" for="fMemo">メモ（スタッフだけが見る）</label><input type="text" id="fMemo" value="' + esc(f.memo) + '">';
+  if (f.id) {
+    h += '<div class="card" style="margin-top:14px"><div class="kv"><b>登録コード</b><span style="font-family:monospace;letter-spacing:2px">' + esc(f.code) + '</span></div>' +
+      '<div class="kv"><b>状態</b><span>' + (f.registered ? '登録済み（端末' + f.devices + '台）' : '未登録') + '</span></div>' +
+      '<div class="btn-row" style="margin-top:8px"><button class="btn btn-ghost" onclick="reissue(\'' + esc(f.id) + '\')">登録コードを再発行</button>' +
+      '<button class="btn btn-ghost" onclick="printOne(\'' + esc(f.id) + '\')">この家庭のカード</button></div></div>' +
+      '<label class="check"><input type="checkbox" id="fStop" ' + (f.status === '停止' ? 'checked' : '') + '>停止する（連絡が届かず、登録した端末も使えなくなる）</label>';
+  }
+  openModal(f.id ? '家庭を直す' : '家庭を追加', h, [
+    { label: 'やめる' },
+    { label: '保存', cls: 'btn-primary', fn: function (b) {
+      var g = $('fGender').value;
+      var tags = window.__famTags.filter(function (id) { var n = tagName(id); return n !== '男子' && n !== '女子'; });
+      busy(b, true);
+      api('adminSaveFamily', { id: f.id, name: $('fName').value, gender: g, tags: tags, playerId: $('fPid').value, memo: $('fMemo').value, status: $('fStop') && $('fStop').checked ? '停止' : '利用中' })
+        .then(function () { closeModal(); toast('保存しました'); showFamilies(); }).catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+function reissue(fid) {
+  openModal('登録コードを再発行しますか', '<p>前のカードのコードは使えなくなります。すでに登録した端末はそのまま使えます。</p>', [
+    { label: 'やめる' },
+    { label: '再発行', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('adminIssueCode', { familyId: fid }).then(function (r) { closeModal(); toast('新しいコード：' + r.code); loadFams().then(function () { printOne(fid); }); })
+        .catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+
+/* ===== A2 登録カードの印刷 ===== */
+var CARD_SEL = null;
+function showCards() {
+  CURRENT = 'a-cards';
+  setChrome('登録カードの印刷', { back: true, tab: 'more' });
+  loading();
+  loadFams().then(function (r) {
+    if (CURRENT !== 'a-cards') return;
+    if (!CARD_SEL) { CARD_SEL = {}; for (var i = 0; i < r.families.length; i++) if (!r.families[i].registered && r.families[i].status !== '停止') CARD_SEL[r.families[i].id] = true; }
+    drawCards();
+  }).catch(failView);
+}
+function drawCards() {
+  var r = FAMS, n = 0, i;
+  var h = '<div class="card"><p>A4の紙１枚に８枚並びます。切り取って、各家庭に渡してください。</p><div class="fam-pick" style="max-height:none">';
+  for (i = 0; i < r.families.length; i++) {
+    var f = r.families[i];
+    if (f.status === '停止') continue;
+    if (CARD_SEL[f.id]) n++;
+    h += '<label class="check"><input type="checkbox" ' + (CARD_SEL[f.id] ? 'checked' : '') + ' onchange="CARD_SEL[\'' + esc(f.id) + '\']=this.checked;drawCards()">' + esc(f.name) + (f.registered ? '（登録済み）' : '') + '</label>';
+  }
+  h += '</div><div class="btn-row" style="margin-top:10px"><button class="btn btn-ghost" onclick="selAll(true)">すべて選ぶ</button><button class="btn btn-ghost" onclick="selAll(false)">すべて外す</button></div></div>';
+  h += '<h3>見本（１枚目）</h3><div class="preview-cards" id="prev"></div>';
+  view(h);
+  setDock('<button class="btn btn-primary btn-block" onclick="printCards()"' + (n ? '' : ' disabled') + '>' + n + '枚を印刷</button>');
+  var first = selectedFams()[0];
+  if (first) { $('prev').innerHTML = cardHtml(first, 'p0'); drawQr('p0', first); }
+}
+function selAll(on) { for (var i = 0; i < FAMS.families.length; i++) if (FAMS.families[i].status !== '停止') CARD_SEL[FAMS.families[i].id] = on; drawCards(); }
+function selectedFams() { var a = []; for (var i = 0; i < FAMS.families.length; i++) if (CARD_SEL[FAMS.families[i].id] && FAMS.families[i].status !== '停止') a.push(FAMS.families[i]); return a; }
+function cardUrl(f) { return PORTAL_BASE + 'index.html?code=' + String(f.code).replace(/-/g, ''); }
+function cardHtml(f, qid) {
+  return '<div class="reg-card"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(f.code) + '</div></div><div>' +
+    '<h4>強化指定事業システム 登録カード</h4><div class="nm">' + esc(f.name) + ' さんの保護者用</div><ol>' +
+    '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは、開いた画面の案内にそって「ホーム画面に追加」してから開く</li><li>画面にしたがって登録する（家族のスマホは、登録後の「設定」から追加）</li></ol>' +
+    '<div class="note">このカードは、ほかの人に見せたり渡したりしないでください。なくしたときはスタッフへ。</div></div></div>';
+}
+function drawQr(id, f) { if (typeof QRCode !== 'undefined') new QRCode($(id), { text: cardUrl(f), width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); }
+function printCards(list) {
+  list = list || selectedFams();
+  var h = '', i;
+  for (i = 0; i < list.length; i++) {
+    if (i % 8 === 0) h += (i ? '</div>' : '') + '<div class="sheet">';
+    h += cardHtml(list[i], 'q' + i);
+  }
+  $('printArea').innerHTML = h + '</div>';
+  for (i = 0; i < list.length; i++) drawQr('q' + i, list[i]);
+  setTimeout(function () { window.print(); }, 400);
+}
+function printOne(fid) { closeModal(); for (var i = 0; i < FAMS.families.length; i++) if (FAMS.families[i].id === fid) printCards([FAMS.families[i]]); }
+
+/* ===== A3 スタッフ ===== */
+var STAFF = null;
+function showStaff() {
+  CURRENT = 'a-staff';
+  setChrome('スタッフ', { back: true, tab: 'more', dock: '<button class="btn btn-primary btn-block" onclick="editStaff(null)">スタッフを追加</button>' });
+  loading();
+  api('adminListStaff').then(function (r) {
+    if (CURRENT !== 'a-staff') return;
+    STAFF = r.staff;
+    var h = '<div class="list">';
+    for (var i = 0; i < STAFF.length; i++) {
+      var s = STAFF[i];
+      h += '<button class="row" onclick="editStaff(' + i + ')"><span class="row-title">' + esc(s.name) + '</span><span class="row-meta">' + esc(s.role) +
+        (s.status === '停止' ? '<span class="chip chip-gray">停止</span>' : (s.devices ? '<span class="chip chip-ok">登録済み（' + s.devices + '台）</span>' : '<span class="chip chip-warn">未登録</span>')) + '</span></button>';
+    }
+    view(h + '</div><p class="hint">スタッフの名前は、保護者の画面には出ません（「' + esc(ME.sender) + '」と出ます）。</p>');
+  }).catch(failView);
+}
+function editStaff(i) {
+  var s = i === null ? { id: '', name: '', role: 'スタッフ', status: '利用中', code: '', email: false } : STAFF[i];
+  var h = '<label class="lbl" for="sName">氏名</label><input type="text" id="sName" value="' + esc(s.name) + '">' +
+    '<label class="lbl" for="sRole">権限</label><select id="sRole"><option' + (s.role !== '管理者' ? ' selected' : '') + '>スタッフ</option><option' + (s.role === '管理者' ? ' selected' : '') + '>管理者</option></select>' +
+    '<label class="lbl" for="sMail">通知が届かないときのメール' + (s.email ? '（登録済み。変えるときだけ入れる）' : '') + '</label><input type="email" id="sMail" inputmode="email">';
+  if (s.id) h += '<div class="card" style="margin-top:14px"><div class="kv"><b>登録コード</b><span style="font-family:monospace;letter-spacing:2px">' + esc(s.code) + '</span></div>' +
+    '<p class="hint">指導者ポータルを開き、このコードを入れると登録できます。</p><button class="btn btn-ghost btn-block" onclick="reissueStaff(\'' + esc(s.id) + '\')">登録コードを再発行</button></div>' +
+    '<label class="check"><input type="checkbox" id="sStop" ' + (s.status === '停止' ? 'checked' : '') + '>停止する</label>';
+  openModal(s.id ? 'スタッフを直す' : 'スタッフを追加', h, [
+    { label: 'やめる' },
+    { label: '保存', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('adminSaveStaff', { id: s.id, name: $('sName').value, role: $('sRole').value, email: $('sMail').value, status: $('sStop') && $('sStop').checked ? '停止' : '利用中' })
+        .then(function () { closeModal(); toast('保存しました'); showStaff(); }).catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+function reissueStaff(id) {
+  api('adminIssueCode', { staffId: id }).then(function (r) { closeModal(); toast('新しいコード：' + r.code); showStaff(); }).catch(function (e) { modalError(e.message); });
+}
+
+/* ===== A4 タグ ===== */
+function showTags() {
+  CURRENT = 'a-tags';
+  setChrome('タグ', { back: true, tab: 'more', dock: '<button class="btn btn-primary btn-block" onclick="editTag(null)">タグを追加</button>' });
+  loading();
+  loadFams().then(function (r) {
+    if (CURRENT !== 'a-tags') return;
+    var h = '<div class="list">';
+    for (var i = 0; i < r.tags.length; i++) {
+      var t = r.tags[i], n = 0;
+      for (var j = 0; j < r.families.length; j++) if (r.families[j].tags.indexOf(t.id) >= 0) n++;
+      h += '<button class="row" onclick="editTag(' + i + ')"><span class="row-title">' + esc(t.name) + '</span><span class="row-meta">' + n + '家庭' + (t.desc ? '　' + esc(t.desc) : '') + '</span></button>';
+    }
+    view(h + '</div><p class="hint">AとBは最終選考会のあとに付けます。タグを押すと、まとめて付け外しできます。</p>');
+  }).catch(failView);
+}
+function editTag(i) {
+  var t = i === null ? { id: '', name: '', desc: '', order: '' } : FAMS.tags[i];
+  var auto = t.name === '男子' || t.name === '女子';
+  var h = '<label class="lbl" for="tName">タグ名</label><input type="text" id="tName" value="' + esc(t.name) + '"' + (auto ? ' readonly' : '') + '>' +
+    '<label class="lbl" for="tDesc">説明</label><input type="text" id="tDesc" value="' + esc(t.desc) + '">' +
+    '<label class="lbl" for="tOrder">並び順</label><input type="text" id="tOrder" inputmode="numeric" value="' + esc(t.order) + '">';
+  if (t.id && !auto) {
+    h += '<label class="lbl">付ける家庭</label><div class="fam-pick">';
+    for (var j = 0; j < FAMS.families.length; j++) {
+      var f = FAMS.families[j];
+      if (f.status === '停止') continue;
+      h += '<label class="check"><input type="checkbox" class="tagFam" value="' + esc(f.id) + '" ' + (f.tags.indexOf(t.id) >= 0 ? 'checked' : '') + '>' + esc(f.name) + '（' + esc(f.gender || '') + '）</label>';
     }
     h += '</div>';
   }
-  area.innerHTML = h;
-  for (var k = 0; k < list.length; k++) {
-    new QRCode($('qr-' + list[k].id), { text: parentUrl(list[k].code), width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
-  }
-  setTimeout(function () { window.print(); }, 400);
+  if (auto) h += '<p class="hint">このタグは、家庭の「男子・女子」に合わせて自動で付きます。</p>';
+  var btns = [{ label: 'やめる' }, { label: '保存', cls: 'btn-primary', fn: function (b) { saveTag(b, t); } }];
+  if (t.id && !auto) btns.unshift({ label: '削除', cls: 'btn-danger', fn: function (b) {
+    busy(b, true); api('adminSaveTag', { id: t.id, remove: true }).then(function () { closeModal(); toast('削除しました'); showTags(); }).catch(function (e) { busy(b, false); modalError(e.message); });
+  } });
+  openModal(t.id ? 'タグを直す' : 'タグを追加', h, btns);
+}
+function saveTag(b, t) {
+  busy(b, true);
+  api('adminSaveTag', { id: t.id, name: $('tName').value, desc: $('tDesc').value, order: $('tOrder').value }).then(function (r) {
+    var boxes = document.querySelectorAll('.tagFam');
+    if (!boxes.length) return null;
+    var add = [], rem = [];
+    for (var i = 0; i < boxes.length; i++) (boxes[i].checked ? add : rem).push(boxes[i].value);
+    return api('adminAssignTag', { tagId: r.id, familyIds: add, mode: 'add' }).then(function () { return api('adminAssignTag', { tagId: r.id, familyIds: rem, mode: 'remove' }); });
+  }).then(function () { closeModal(); toast('保存しました'); showTags(); }).catch(function (e) { busy(b, false); modalError(e.message); });
 }
 
-function editMember(id) {
-  var m = id ? findIn(ADMIN.members, id) : { player: '', gender: '男子', team: '', tags: '' };
-  var html =
-    '<div class="field"><label>選手名</label><input type="text" id="fPlayer" value="' + esc(m.player) + '"></div>' +
-    '<div class="row2"><div class="field"><label>性別</label><select id="fGender"><option value="男子">男子</option><option value="女子">女子</option></select></div>' +
-    '<div class="field"><label>チーム</label><select id="fTeam"><option value="">未定</option><option value="A">A</option><option value="B">B</option></select></div></div>' +
-    '<div class="field"><label>追加タグ（複数は「、」で区切る）</label><input type="text" id="fTags" value="' + esc((m.tags || '').split('|').join('、')) + '" placeholder="例：遠征、宿泊あり"></div>' +
-    '<p class="meta">保護者の氏名は登録しません。通知メールは保護者が配布カードから登録します。</p>';
-  openModal(id ? '家庭を編集' : '家庭を追加', html, [
-    { label: 'やめる' },
-    { label: '保存する', cls: 'btn-primary', fn: function (btn) {
-      var data = { id: id, player: $('fPlayer').value, gender: $('fGender').value, team: $('fTeam').value, tags: $('fTags').value };
-      runBusy(btn, '保存中…', api('saveMember', { member: data }), function (j) {
-        afterAdminChange(j.code ? '追加しました（コード ' + j.code + '）' : '保存しました');
-      });
-    } }
-  ]);
-  $('fGender').value = m.gender || '男子';
-  $('fTeam').value = m.team || '';
+/* ===== A5 定型文 ===== */
+var TPLS = [];
+function showTemplates() {
+  CURRENT = 'a-tpl';
+  setChrome('定型文', { back: true, tab: 'more', dock: '<button class="btn btn-primary btn-block" onclick="editTpl(null)">定型文を追加</button>' });
+  loading();
+  api('listTemplates').then(function (r) {
+    if (CURRENT !== 'a-tpl') return;
+    TPLS = r.templates;
+    if (!TPLS.length) { view('<div class="card empty">定型文はまだありません。</div>'); return; }
+    var h = '<div class="list">';
+    for (var i = 0; i < TPLS.length; i++) h += '<button class="row" onclick="editTpl(' + i + ')"><span class="row-title">' + esc(TPLS[i].name) + '</span><span class="row-meta">件名：' + esc(TPLS[i].title) + '</span></button>';
+    view(h + '</div>');
+  }).catch(failView);
+}
+function editTpl(i) {
+  var t = i === null ? { id: '', name: '', title: '', body: '', order: '' } : TPLS[i];
+  var btns = [{ label: 'やめる' }, { label: '保存', cls: 'btn-primary', fn: function (b) {
+    busy(b, true);
+    api('adminSaveTemplate', { id: t.id, name: $('pName').value, title: $('pTitle').value, body: $('pBody').value, order: $('pOrder').value })
+      .then(function () { closeModal(); toast('保存しました'); showTemplates(); }).catch(function (e) { busy(b, false); modalError(e.message); });
+  } }];
+  if (t.id) btns.unshift({ label: '削除', cls: 'btn-danger', fn: function (b) { busy(b, true); api('adminSaveTemplate', { id: t.id, remove: true }).then(function () { closeModal(); showTemplates(); }); } });
+  openModal(t.id ? '定型文を直す' : '定型文を追加', '<label class="lbl" for="pName">定型文の名前</label><input type="text" id="pName" value="' + esc(t.name) + '" placeholder="例：練習の中止">' +
+    '<label class="lbl" for="pTitle">件名</label><input type="text" id="pTitle" value="' + esc(t.title) + '">' +
+    '<label class="lbl" for="pBody">本文</label><textarea id="pBody">' + esc(t.body) + '</textarea>' +
+    '<label class="lbl" for="pOrder">並び順</label><input type="text" id="pOrder" inputmode="numeric" value="' + esc(t.order) + '">', btns);
 }
 
-function issueCodes(n) {
-  openModal('コードを発行しますか？', '<p>家庭IDまたはアクセスコードが空欄の ' + n + ' 家庭に発行します。</p>', [
-    { label: 'やめる' },
-    { label: '発行する', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '発行中…', api('issueMissingCodes'), function (j) { afterAdminChange(j.count + '家庭に発行しました'); });
-    } }
-  ]);
+/* ===== A6 操作の記録 ===== */
+function showLog() {
+  CURRENT = 'a-log';
+  setChrome('操作の記録', { back: true, tab: 'more' });
+  loading();
+  api('adminLog').then(function (r) {
+    if (CURRENT !== 'a-log') return;
+    var h = '<table class="log">';
+    for (var i = 0; i < r.logs.length; i++) {
+      var l = r.logs[i];
+      h += '<tr><td style="white-space:nowrap">' + esc(fmtTime(l.at)) + '</td><td><b>' + esc(l.action) + '</b>　' + esc(l.who) + '<br><span class="muted">' + esc(l.detail) + '</span></td></tr>';
+    }
+    view(h + '</table><p class="hint">新しい順に200件まで。</p>');
+  }).catch(failView);
 }
 
-function regen(kind, id) {
-  var row = kind === 'staff' ? findIn(ADMIN.staff, id) : findIn(ADMIN.members, id);
-  var name = row ? (kind === 'staff' ? row.name : row.player) : '';
-  openModal('コードを再発行しますか？', '<p>' + esc(name) + ' のアクセスコードを作り直します。<b>今のコードと配布済みのURLはすぐに使えなくなります。</b>紛失・流出したときに使ってください。</p>', [
-    { label: 'やめる' },
-    { label: '再発行する', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '処理中…', api('regenCode', { kind: kind, id: id }), function (j) {
-        if (kind === 'staff' && id === findSelfId()) { CODE = j.code; store(CODE_KEY, j.code); }
-        afterAdminChange('新しいコード ' + j.code + ' を発行しました');
-      });
-    } }
-  ]);
+/* ===== S0 登録 ===== */
+var REG = {};
+function showRegister() {
+  stopScan();
+  REG = { token: '' };
+  setChrome('スタッフの登録', { noNav: true });
+  $('who').textContent = '';
+  var pc = store('icgr_staff_pending');
+  if (pc) { store('icgr_staff_pending', null); checkStaffCode(pc); return; }
+  var h = '<div class="card"><p class="big-q">登録コードを入れてください</p><p class="muted">管理者から受け取った８文字のコードです。</p>' +
+    '<input type="text" id="codeIn" class="code-input" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH" maxlength="9" oninput="this.value=codeFormat(this.value)">' +
+    '<button class="btn btn-primary btn-block" style="margin-top:12px" id="codeBtn" onclick="checkStaffCode($(\'codeIn\').value)">次へ</button><div class="err" id="regErr"></div></div>';
+  if (isIOS() && !isStandalone()) h += '<div class="card"><p><b>iPhoneで通知を受けるとき</b></p><p class="small">先に、Safariの共有ボタンから「ホーム画面に追加」をして、ホーム画面の「ICGRスタッフ」から開いてください。</p></div>';
+  view(h);
+}
+function checkStaffCode(code) {
+  REG.code = code;
+  var b = $('codeBtn'); busy(b, true, '確かめています…');
+  apiCall('checkCode', { code: code }).then(function (r) {
+    if (r.type !== 'スタッフ') { showRegister(); $('regErr').textContent = 'これは保護者用のコードです。スタッフ用の登録コードを入れてください。'; return; }
+    REG.info = r;
+    var canPush = pushCapable() && !(isIOS() && !isStandalone());
+    view('<div class="card"><p class="big-q">' + esc(r.name) + 'さんとして登録します</p>' +
+      (canPush ? '<div id="pushArea"><button class="btn btn-ghost btn-block" id="regPushBtn" onclick="regPushStaff()">通知をオンにする（おすすめ）</button><p class="hint">保護者から連絡や返信が届いたときに知らせます。</p></div>' : '') +
+      '<label class="lbl" for="regMail">メールアドレス' + (r.hasEmail ? '（登録済み。変えるときだけ）' : '（なくてもよい）') + '</label><input type="email" id="regMail" inputmode="email">' +
+      '<div class="err" id="regErr"></div></div>');
+    setDock('<div class="btn-row"><button class="btn btn-ghost" onclick="showRegister()">ちがう</button><button class="btn btn-primary" id="regBtn" onclick="regStaff()">登録する</button></div>');
+  }).catch(function (e) { showRegister(); $('regErr').textContent = e.message; });
+}
+function regPushStaff() {
+  var b = $('regPushBtn'); busy(b, true, '設定中…');
+  getPushToken(null).then(function (t) { REG.token = t; $('pushArea').innerHTML = '<p class="chip chip-ok" style="font-size:16px;padding:6px 12px">通知がオンになりました</p>'; })
+    .catch(function () { $('pushArea').innerHTML = '<p class="hint">通知が許可されませんでした。あとから「設定」でオンにできます。</p>'; });
+}
+function regStaff() {
+  var b = $('regBtn'); busy(b, true, '登録しています…');
+  apiCall('register', { code: REG.code, email: $('regMail').value, token: REG.token, deviceName: deviceLabel(), openMode: isStandalone() ? 'ホーム画面' : 'ブラウザ' })
+    .then(function (r) { store(KEY, r.key); if (REG.token) store('icgr_staff_token', REG.token); setDock(''); toast('登録できました'); location.hash = '#home'; init(); })
+    .catch(function (e) { busy(b, false); $('regErr').textContent = e.message; });
 }
 
-function findSelfId() {
-  if (!ADMIN) return '';
-  for (var i = 0; i < ADMIN.staff.length; i++) if (ADMIN.staff[i].code.toUpperCase() === CODE) return ADMIN.staff[i].id;
-  return '';
-}
-
-// --- 大会 ---
-function renderEvents() {
-  var evs = ADMIN.events;
-  var h = '<div class="actions" style="margin:0 0 12px"><button class="btn btn-primary" onclick="editEvent(\'\')">大会を追加</button></div>';
-  h += '<p class="meta" style="margin-top:0">「今日の大会」にすると、連絡・資料（今後は写真も）の大会欄に最初から選ばれます。大会を追加するとDriveに大会フォルダが自動で作られます。</p>';
-  h += '<table class="list"><tr><th>日付</th><th>大会名</th><th>今日の大会</th><th></th></tr>';
-  for (var i = 0; i < evs.length; i++) {
-    var e = evs[i];
-    h += '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.name) + '</td>' +
-      '<td><label class="check" style="margin:0"><input type="radio" name="todayEv"' + (e.today ? ' checked' : '') + ' onchange="setToday(\'' + e.id + '\')">今日</label></td>' +
-      '<td><button class="btn btn-outline" onclick="editEvent(\'' + e.id + '\')">編集</button></td></tr>';
-  }
-  h += '</table>';
-  if (evs.length) h += '<button class="btn btn-outline" style="margin-top:12px" onclick="setToday(\'\')">今日の大会を解除</button>';
-  $('adminBody').innerHTML = h;
-}
-
-function editEvent(id) {
-  var e = id ? findIn(ADMIN.events, id) : { name: '', date: '' };
-  var html = '<div class="field"><label>大会名</label><input type="text" id="eName" value="' + esc(e.name) + '"></div>' +
-    '<div class="field"><label>日付（初日）</label><input type="date" id="eDate" value="' + esc((e.date || '').replace(/\//g, '-')) + '"></div>';
-  openModal(id ? '大会を編集' : '大会を追加', html, [
-    { label: 'やめる' },
-    { label: '保存する', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '保存中…', api('saveEvent', { event: { id: id, name: $('eName').value, date: $('eDate').value } }), function () {
-        afterAdminChange('保存しました');
-      });
-    } }
-  ]);
-}
-
-function setToday(id) {
-  api('setToday', { eventId: id }).then(function () { afterAdminChange(id ? '今日の大会を設定しました' : '今日の大会を解除しました'); })
-    .catch(function (err) { toast('エラー：' + err.message, true); loadAdmin(); });
-}
-
-// --- スタッフ ---
-function renderStaffAdmin() {
-  var st = ADMIN.staff;
-  var h = '<div class="actions" style="margin:0 0 12px"><button class="btn btn-primary" onclick="editStaff(\'\')">スタッフを追加</button></div>';
-  h += '<p class="meta" style="margin-top:0">保護者には個人名は表示されず、すべて「強化指定事業スタッフ」として届きます。</p>';
-  h += '<table class="list"><tr><th>氏名</th><th>役割</th><th>コード</th><th></th></tr>';
-  for (var i = 0; i < st.length; i++) {
-    var s = st[i];
-    h += '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.role) + '</td><td class="code">' + esc(s.code) + '</td><td><div class="actions" style="margin:0">' +
-      '<button class="btn btn-outline" onclick="editStaff(\'' + s.id + '\')">編集</button>' +
-      '<button class="btn btn-outline" onclick="copyText(staffUrl(\'' + s.code + '\'), \'指導者用URLを\')">URLコピー</button>' +
-      '<button class="btn btn-danger" onclick="regen(\'staff\', \'' + s.id + '\')">再発行</button></div></td></tr>';
-  }
-  h += '</table>';
-  $('adminBody').innerHTML = h;
-}
-
-function editStaff(id) {
-  var s = id ? findIn(ADMIN.staff, id) : { name: '', role: 'スタッフ' };
-  var html = '<div class="field"><label>氏名</label><input type="text" id="sName" value="' + esc(s.name) + '"></div>' +
-    '<div class="field"><label>役割</label><select id="sRole"><option value="スタッフ">スタッフ</option><option value="管理者">管理者</option></select></div>' +
-    '<p class="meta">管理者は名簿・大会・スタッフの設定ができます。</p>';
-  openModal(id ? 'スタッフを編集' : 'スタッフを追加', html, [
-    { label: 'やめる' },
-    { label: '保存する', cls: 'btn-primary', fn: function (btn) {
-      runBusy(btn, '保存中…', api('saveStaff', { staff: { id: id, name: $('sName').value, role: $('sRole').value } }), function (j) {
-        afterAdminChange(j.code ? '追加しました（コード ' + j.code + '）' : '保存しました');
-      });
-    } }
-  ]);
-  $('sRole').value = s.role === '管理者' ? '管理者' : 'スタッフ';
-}
-
-// ===== イベント登録 =====
-$('replaceInput').addEventListener('change', onReplaceFile);
-$('codeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitCode(); });
-
+window.addEventListener('online', function () { setOffline(false); });
 init();
 </script>
 </body>

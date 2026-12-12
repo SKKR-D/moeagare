@@ -5,483 +5,585 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b6b57">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="強化 保護者">
-<title>強化指定事業 保護者ポータル</title>
+<meta name="apple-mobile-web-app-title" content="ICGR連絡">
+<title>ICGR連絡</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    /* 参考テンプレートの淡い緑系。文字を載せる色は、屋外の日差しでも読めるよう濃くしてある（白文字とのコントラスト6:1以上） */
-    --theme: #2b6b57; --theme-dark: #1f5143; --theme-soft: #e9f2d6; --sage: #a8d4a0; --lime: #e4efb4;
-    --bg: #f4f7ee; --card: #ffffff; --text: #1b2622; --muted: #4d5c55; --line: #cdd9c6;
-    --warn: #b23c12; --warn-soft: #fdebe2; --ok: #1d6b3a; --ok-soft: #dff0e2; --alert: #c8411a;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
-  header { background: var(--theme); color: #fff; padding: 14px 16px 0; position: sticky; top: 0; z-index: 10; }
-  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .app-title { font-size: 17px; font-weight: 700; margin: 0; }
-  .who { font-size: 13px; opacity: .9; margin: 2px 0 10px; }
-  .icon-btn { background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
-  nav.tabs { display: flex; gap: 4px; }
-  nav.tabs button { flex: 1; background: transparent; border: 0; color: #cfe6c9; font: inherit; font-size: 15px; font-weight: 500; padding: 10px 4px 12px; border-bottom: 3px solid transparent; cursor: pointer; position: relative; }
-  nav.tabs button.active { color: #fff; border-bottom-color: var(--lime); font-weight: 700; }
-  .badge { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--alert); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
-  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-  .center { text-align: center; color: var(--muted); }
-  h2 { font-size: 16px; margin: 0 0 8px; }
-  input[type=text], select { width: 100%; font: inherit; padding: 12px; border: 1px solid #b9c9b1; border-radius: 10px; background: #fff; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 700; border-radius: 10px; padding: 12px 18px; border: 0; cursor: pointer; text-decoration: none; }
-  .btn-primary { background: var(--theme); color: #fff; }
-  .btn-primary:disabled { background: #8fb3a5; }
-  .btn-outline { background: #fff; color: var(--theme); border: 1px solid var(--theme); padding: 9px 14px; font-size: 14px; }
-  .btn-block { width: 100%; margin-top: 12px; }
-  .err { color: var(--warn); font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
-  .msg { padding: 0; overflow: hidden; }
-  .msg-head { padding: 14px 16px; cursor: pointer; }
-  .msg-title { font-weight: 500; display: flex; align-items: flex-start; gap: 8px; }
-  .msg.unread .msg-title { font-weight: 700; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--alert); flex: none; margin-top: 8px; }
-  .msg-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 8px; margin-top: 6px; }
-  .tag-warn { background: var(--warn-soft); color: var(--warn); }
-  .tag-ok { background: var(--ok-soft); color: var(--ok); }
-  .tag-new { background: var(--theme-soft); color: var(--theme); }
-  .msg-body { border-top: 1px solid var(--line); padding: 14px 16px 16px; white-space: pre-wrap; word-break: break-word; }
-  .msg-body a { color: var(--theme); }
-  .ack-box { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--warn-soft); }
-  .ack-box.done { background: var(--ok-soft); color: var(--ok); font-weight: 700; }
-  .doc { display: flex; flex-direction: column; gap: 10px; }
-  .doc-title { font-weight: 700; }
-  .doc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; z-index: 50; max-width: calc(100% - 32px); display: none; }
-  .toast.show { display: block; }
-  .toast.error { background: var(--warn); }
-  .filter { margin-bottom: 12px; }
-  .reg-hello { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
-  .field { margin-bottom: 12px; }
-  .field > label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-  input[type=email] { width: 100%; font: inherit; padding: 12px; border: 1px solid #b9c9b1; border-radius: 10px; background: #fff; }
-  .consent { background: var(--theme-soft); border-radius: 10px; padding: 12px 14px 12px 30px; margin: 0 0 12px; font-size: 14px; }
-  .consent li { margin: 4px 0; }
-  .agree { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; cursor: pointer; }
-  .agree input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
-  .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
-  .foot { text-align: center; margin-top: 24px; }
-  .link-btn { background: none; border: 0; color: var(--theme); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 8px; }
-  [hidden] { display: none !important; }
-</style>
+<link rel="stylesheet" href="common.css">
 </head>
 <body>
 
-<header>
-  <div class="head-row">
-    <h1 class="app-title">強化指定事業 保護者ポータル</h1>
-    <button class="icon-btn" id="reloadBtn" onclick="loadFeed()" hidden>更新</button>
+<header class="top">
+  <div class="top-in">
+    <button class="back" id="backBtn" onclick="goBack()" hidden>＜ 戻る</button>
+    <h1 id="topTitle">ICGR連絡</h1>
+    <span class="who" id="who"></span>
   </div>
-  <div class="who" id="who">&nbsp;</div>
-  <nav class="tabs" id="tabs" hidden>
-    <button class="active" data-tab="msgs" onclick="showTab('msgs')">お知らせ<span class="badge" id="msgBadge" hidden></span></button>
-    <button data-tab="docs" onclick="showTab('docs')">資料<span class="badge" id="docBadge" hidden></span></button>
-    <button data-tab="photos" onclick="showTab('photos')">写真</button>
-  </nav>
 </header>
+<div class="offline" id="offline" hidden>電波がないため、最新ではありません</div>
 
-<main>
-  <!-- ログイン -->
-  <section id="loginView" hidden>
-    <div class="card">
-      <h2>アクセスコードを入力してください</h2>
-      <p class="center" style="text-align:left;margin:0 0 12px;font-size:14px;">配布されたURLから開くと、入力は不要です。</p>
-      <input type="text" id="codeInput" autocomplete="off" autocapitalize="characters" placeholder="例：AB12CD34">
-      <button class="btn btn-primary btn-block" onclick="submitCode()">開く</button>
-      <div class="err" id="loginErr"></div>
-    </div>
-  </section>
+<main id="view" aria-live="polite"></main>
 
-  <section id="loadingView" class="card center" hidden>読み込み中…</section>
+<div class="dock" id="dock" hidden><div class="dock-in" id="dockIn"></div></div>
 
-  <!-- 初回登録・通知メールの変更 -->
-  <section id="registerView" hidden>
-    <div class="card">
-      <p class="reg-hello" id="regHello"></p>
-      <p class="hint" id="regLead" style="margin:0 0 14px">はじめに、お知らせを受け取るメールアドレスを登録してください。</p>
-      <div class="field">
-        <label for="regMail1">メールアドレス</label>
-        <input type="email" id="regMail1" autocomplete="email" inputmode="email" placeholder="example@example.jp">
-      </div>
-      <div class="field">
-        <label for="regMail2">2つ目のメールアドレス（任意）</label>
-        <input type="email" id="regMail2" autocomplete="off" inputmode="email">
-        <p class="hint">ご家庭のもう1人も通知を受け取りたい場合に入力してください。</p>
-      </div>
-      <div id="consentBox">
-        <h2 style="margin-top:8px">ご確認ください</h2>
-        <ul class="consent" id="consentList"></ul>
-        <label class="agree"><input type="checkbox" id="regAgree">上の内容を確認し、同意します</label>
-      </div>
-      <button class="btn btn-primary btn-block" id="regBtn" onclick="submitRegister()">登録する</button>
-      <button class="btn btn-outline btn-block" id="regCancel" onclick="cancelEmailEdit()" hidden>戻る</button>
-      <div class="err" id="regErr"></div>
-      <p class="hint" style="margin-top:12px">メールアドレスは新着のお知らせだけに使い、スタッフにも表示されません。</p>
-    </div>
-  </section>
-
-  <section id="errorView" class="card" hidden>
-    <div class="err" id="errorText"></div>
-    <button class="btn btn-outline" style="margin-top:12px" onclick="loadFeed()">もう一度読み込む</button>
-  </section>
-
-  <section id="tab-msgs" hidden></section>
-
-  <section id="tab-docs" hidden>
-    <div class="filter"><select id="docFilter" onchange="renderDocs()"></select></div>
-    <div id="docList"></div>
-  </section>
-
-  <section id="tab-photos" hidden>
-    <div class="card center">写真は準備中です。<br>大会の写真は、ここで見られるようになります。</div>
-  </section>
-
-  <div class="foot" id="footLinks" hidden>
-    <button class="link-btn" onclick="openEmailEdit()">通知メールの確認・変更</button>
+<nav class="nav" id="nav" hidden>
+  <div class="nav-in">
+    <button data-tab="list" onclick="go('#list')"><span id="ic-msg"></span>連絡<span class="badge" id="badge" hidden></span></button>
+    <button data-tab="docs" onclick="go('#docs')"><span id="ic-doc"></span>資料</button>
+    <button data-tab="events" id="navEvents" onclick="go('#events')" hidden><span id="ic-event"></span>大会</button>
+    <button data-tab="settings" onclick="go('#settings')"><span id="ic-gear"></span>設定</button>
   </div>
-</main>
+</nav>
 
-<div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
+<script src="common.js"></script>
+<script src="push-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
-// ===== 設定 =====
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbzB0YAhjWzN4crbSzWo0RysQ02KX6vfNBJkGjPv43wDqC3bBpm6MH7doPxDZe_QI-4/exec';
-var CODE_KEY = 'senbatsu_parent_code';
-var NEW_DAYS = 7;
+/* ===== 保護者ポータル（P0〜P9） ===== */
+var KEY = 'icgr_key';
+var PENDING = 'icgr_pending_code';
+var BROWSER_MODE = 'icgr_browser_mode';
+var ME = null;
+var CURRENT = '';
 
-// ===== 状態 =====
-var CODE = '';
-var FEED = null;
-var OPEN = {};
-var CURRENT_TAB = 'msgs';
+$('ic-msg').innerHTML = ICONS.msg; $('ic-doc').innerHTML = ICONS.doc; $('ic-event').innerHTML = ICONS.event; $('ic-gear').innerHTML = ICONS.gear;
 
-// ===== 共通 =====
-function store(key, val) {
-  try {
-    if (val === undefined) return localStorage.getItem(key);
-    if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, val);
-  } catch (e) { return null; }
-  return null;
-}
-
+function key() { return store(KEY) || ''; }
 function api(action, data) {
-  return fetch(GAS_URL, {
-    method: 'POST',
-    body: JSON.stringify({ action: action, code: CODE, data: data || {} })
-  }).then(function (res) {
-    if (!res.ok) throw new Error('通信エラー（' + res.status + '）');
-    return res.json();
-  }).then(function (j) {
-    if (!j.ok) throw new Error(j.error || '不明なエラーです。');
-    return j;
+  return apiCall(action, data, key()).then(function (r) { setOffline(false); return r; }, function (e) {
+    if (e.offline) setOffline(true);
+    if (e.auth) { store(KEY, null); ME = null; showRegister(); }
+    throw e;
   });
 }
+function setOffline(on) { $('offline').hidden = !on; }
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+function go(h) { if (location.hash === h) render(); else location.hash = h; }
+function goBack() { if (history.length > 1) history.back(); else go('#list'); }
+
+function setChrome(title, opts) {
+  opts = opts || {};
+  $('topTitle').textContent = title;
+  $('backBtn').hidden = !opts.back;
+  $('nav').hidden = !!opts.noNav;
+  var btns = document.querySelectorAll('.nav button');
+  for (var i = 0; i < btns.length; i++) btns[i].className = btns[i].getAttribute('data-tab') === opts.tab ? 'on' : '';
+  setDock(opts.dock || '');
 }
+function setDock(html) { $('dockIn').innerHTML = html; $('dock').hidden = !html; }
+function view(html) { $('view').innerHTML = html; window.scrollTo(0, 0); }
+function loading() { view('<div class="empty">読み込んでいます…</div>'); }
 
-function linkify(s) {
-  return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
-}
-
-function parseDate(s) {
-  var m = /^(\d{4})\/(\d{2})\/(\d{2})(?: (\d{2}):(\d{2}))?/.exec(s || '');
-  if (!m) return null;
-  return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
-}
-
-function isNew(s) {
-  var d = parseDate(s);
-  return d ? (new Date().getTime() - d.getTime()) < NEW_DAYS * 86400000 : false;
-}
-
-var toastTimer = null;
-function toast(msg, isErr) {
-  var t = document.getElementById('toast');
-  t.textContent = msg;
-  t.className = 'toast show' + (isErr ? ' error' : '');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.className = 'toast'; }, 3000);
-}
-
-function show(id, on) { document.getElementById(id).hidden = !on; }
-
-// ===== 起動 =====
+/* ===== 起動 ===== */
 function init() {
-  var m = /[?&]c=([^&]+)/.exec(location.search);
+  var q = location.search;
+  var m = /[?&](?:code|invite)=([A-Za-z0-9-]+)/.exec(q);
   if (m) {
-    store(CODE_KEY, decodeURIComponent(m[1]).toUpperCase());
-    if (history.replaceState) history.replaceState(null, '', location.pathname);
+    store(PENDING, JSON.stringify({ code: m[1], at: new Date().getTime() }));
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
   }
-  CODE = store(CODE_KEY) || '';
-  if (!CODE) { showLogin(''); return; }
-  loadFeed();
+  if (!key()) { showRegister(/from=mail/.test(q)); return; }
+  refreshMe().then(function () { render(); }, function (e) { if (!e.auth) render(); });
 }
+window.addEventListener('hashchange', function () { if (key()) render(); });
 
-function showLogin(msg) {
-  show('loginView', true); show('loadingView', false); show('errorView', false); show('tabs', false); show('reloadBtn', false);
-  show('registerView', false); show('footLinks', false);
-  hideTabs();
-  document.getElementById('loginErr').textContent = msg || '';
-  document.getElementById('who').innerHTML = '&nbsp;';
+function refreshMe() {
+  return api('me').then(function (me) {
+    ME = me;
+    storeJson('icgr_me', me);
+    $('who').textContent = me.name;
+    $('navEvents').hidden = !me.showEvents;
+    setBadge(me.counts.attention);
+    keepPushFresh();
+    return me;
+  }, function (e) {
+    var cached = storeJson('icgr_me');
+    if (cached && e.offline) { ME = cached; $('who').textContent = cached.name; return cached; }
+    throw e;
+  });
 }
-
-// ===== 初回登録 =====
-var REG_MODE = 'first';
-
-function showRegister(j) {
-  REG_MODE = 'first';
-  hideTabs(); show('tabs', false); show('reloadBtn', false); show('footLinks', false);
-  document.getElementById('regHello').textContent = j.family.player + ' 保護者様';
-  document.getElementById('regLead').textContent = 'はじめに、お知らせを受け取るメールアドレスを登録してください。登録は最初の1回だけです。';
-  var h = '';
-  for (var i = 0; i < j.consentText.length; i++) h += '<li>' + esc(j.consentText[i]) + '</li>';
-  document.getElementById('consentList').innerHTML = h;
-  show('consentBox', true); show('regCancel', false);
-  document.getElementById('regBtn').textContent = '登録する';
-  document.getElementById('regErr').textContent = '';
-  show('registerView', true);
+function setBadge(n) {
+  $('badge').textContent = n; $('badge').hidden = !n;
+  try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* 対応していない端末 */ }
 }
-
-function openEmailEdit() {
-  REG_MODE = 'edit';
-  hideTabs(); show('tabs', false); show('footLinks', false);
-  var em = FEED.family.emails || [];
-  document.getElementById('regHello').textContent = '通知メールの確認・変更';
-  document.getElementById('regLead').textContent = '新着のお知らせは、次のアドレスに届きます。';
-  document.getElementById('regMail1').value = em[0] || '';
-  document.getElementById('regMail2').value = em[1] || '';
-  show('consentBox', false); show('regCancel', true);
-  document.getElementById('regBtn').textContent = '変更を保存';
-  document.getElementById('regErr').textContent = '';
-  show('registerView', true);
-  window.scrollTo(0, 0);
-}
-
-function cancelEmailEdit() {
-  show('registerView', false); show('tabs', true); show('footLinks', true);
-  showTab(CURRENT_TAB);
-}
-
-function submitRegister() {
-  var emails = [document.getElementById('regMail1').value, document.getElementById('regMail2').value];
-  var err = document.getElementById('regErr');
-  err.textContent = '';
-  if (!emails[0].replace(/\s/g, '')) { err.textContent = 'メールアドレスを入力してください。'; return; }
-  var first = REG_MODE === 'first';
-  var agree = document.getElementById('regAgree').checked;
-  if (first && !agree) { err.textContent = '同意事項を確認し、チェックを入れてください。'; return; }
-  var btn = document.getElementById('regBtn');
-  var label = btn.textContent;
-  btn.disabled = true; btn.textContent = '送信中…';
-  api(first ? 'register' : 'updateEmail', { emails: emails, agree: agree }).then(function (j) {
-    btn.disabled = false; btn.textContent = label;
-    if (first) {
-      toast('登録しました');
-      loadFeed();
-    } else {
-      FEED.family.emails = j.emails;
-      cancelEmailEdit();
-      toast('通知メールを変更しました');
-    }
-  }).catch(function (e) {
-    btn.disabled = false; btn.textContent = label;
-    err.textContent = '登録できませんでした：' + e.message;
+function onForeground() { toast('新しい連絡が届きました'); refreshMe(); if (CURRENT === 'list') render(); }
+function keepPushFresh() {
+  if (!ME || !ME.pushReady || ME.device.notify !== 'オン') return;
+  refreshPushToken(onForeground).then(function (t) {
+    if (t && t !== store('icgr_token')) api('savePushToken', { token: t }).then(function () { store('icgr_token', t); });
   });
 }
 
-function submitCode() {
-  var v = document.getElementById('codeInput').value.replace(/\s/g, '').toUpperCase();
-  if (!v) { document.getElementById('loginErr').textContent = 'コードを入力してください。'; return; }
-  CODE = v;
-  store(CODE_KEY, v);
-  loadFeed();
+function render() {
+  if (!key()) { showRegister(); return; }
+  stopScan();
+  closeModal();
+  var h = location.hash || '#list';
+  var m;
+  if ((m = /^#m=(.+)$/.exec(h))) return showMessage(decodeURIComponent(m[1]));
+  if (h === '#inq') return showInquiry();
+  if (h === '#docs') return showDocs();
+  if ((m = /^#doc=(.+)$/.exec(h))) return showDoc(decodeURIComponent(m[1]));
+  if (h === '#settings') return showSettings();
+  if (h === '#help') return showHelp();
+  if (h === '#events') return showEvents();
+  return showList();
 }
 
-function hideTabs() {
-  show('tab-msgs', false); show('tab-docs', false); show('tab-photos', false);
+/* ===== P1 連絡（ホーム） ===== */
+function showList() {
+  CURRENT = 'list';
+  setChrome('連絡', { tab: 'list', dock: '<button class="btn btn-primary btn-block" onclick="go(\'#inq\')">スタッフに連絡する</button>' });
+  var cached = storeJson('icgr_list');
+  if (cached) drawList(cached); else loading();
+  api('listMessages').then(function (r) { storeJson('icgr_list', r); setBadge(r.attention); if (CURRENT === 'list') drawList(r); })
+    .catch(function (e) { if (!cached && !e.auth) view('<div class="empty">' + esc(e.message) + '<br><button class="btn btn-ghost" style="margin-top:12px" onclick="render()">もう一度読み込む</button></div>'); });
+}
+function statusChip(s) {
+  if (s === '未読') return '<span class="chip chip-warn">未読</span>';
+  if (s === '確認してください') return '<span class="chip chip-warn">確認してください</span>';
+  if (s === '返信あり') return '<span class="chip chip-theme">返信あり</span>';
+  if (s === '確認済み') return '<span class="chip chip-ok">確認済み</span>';
+  return '';
+}
+function drawList(r) {
+  var h = '';
+  if (r.confirmCount) h += '<div class="banner">確認が必要な連絡が' + r.confirmCount + '件あります</div>';
+  if (!r.messages.length) {
+    h += '<div class="card empty">まだ連絡はありません。<br>届くと、ここに新しい順に並びます。</div>';
+  } else {
+    h += '<div class="list">';
+    for (var i = 0; i < r.messages.length; i++) {
+      var m = r.messages[i];
+      h += '<button class="row' + (m.status === '未読' ? ' unread' : '') + '" onclick="go(\'#m=' + esc(m.id) + '\')">' +
+        '<span class="row-title">' + (m.urgent ? '<span class="chip chip-urgent">至急</span> ' : '') + esc(m.title) + '</span>' +
+        '<span class="row-meta">' + esc(fmtTime(m.at)) + (m.corrected ? '<span class="chip chip-gray">訂正</span>' : '') + statusChip(m.status) + '</span></button>';
+    }
+    h += '</div>';
+  }
+  view(h);
 }
 
-function loadFeed() {
-  show('loginView', false); show('errorView', false); show('registerView', false);
-  if (!FEED) show('loadingView', true);
-  api('parentFeed').then(function (j) {
-    show('loadingView', false);
-    document.getElementById('who').textContent = j.family.player + ' 保護者様';
-    if (j.needRegister) { FEED = null; showRegister(j); return; }
-    FEED = j;
-    show('tabs', true); show('reloadBtn', true); show('footLinks', true);
-    renderAll();
-    showTab(CURRENT_TAB);
-  }).catch(function (err) {
-    show('loadingView', false);
-    if (err.message.indexOf('アクセスコード') >= 0) {
-      store(CODE_KEY, null); CODE = ''; FEED = null;
-      showLogin(err.message);
+/* ===== P2 連絡詳細 ===== */
+function showMessage(id) {
+  CURRENT = 'msg';
+  setChrome('連絡', { back: true, tab: 'list' });
+  var cached = storeJson('icgr_msg_' + id);
+  if (cached) drawMessage(cached); else loading();
+  api('getMessage', { id: id }).then(function (m) {
+    storeJson('icgr_msg_' + id, m);
+    if (CURRENT === 'msg') drawMessage(m);
+    refreshMe();
+  }).catch(function (e) { if (!cached && !e.auth) view('<div class="card empty">' + esc(e.message) + '</div>'); });
+}
+function drawMessage(m) {
+  var h = '<div class="card">';
+  if (m.fromFamily) {
+    h += '<h2>スタッフへの連絡</h2><div class="row-meta">送った日時：' + esc(fmtTime(m.at)) + '</div></div>';
+    h += '<h3>スタッフとのやりとり</h3><p class="hint" style="margin-bottom:8px">この家庭とスタッフだけが見ます。</p>';
+    h += post({ from: '家庭', label: 'あなた', body: m.body, at: m.at });
+    for (var j = 0; j < m.posts.length; j++) h += post(m.posts[j]);
+    if (!m.posts.length) h += '<p class="muted small">スタッフから返事が来ると、ここに出ます。</p>';
+    h += '<div class="card"><label class="lbl" for="replyBox">書き足す</label><textarea id="replyBox" style="min-height:96px"></textarea>' +
+      '<button class="btn btn-ghost btn-block" style="margin-top:10px" id="replyBtn" onclick="sendReply(\'' + esc(m.id) + '\')">送る</button></div>';
+    view(h); setDock(''); return;
+  }
+  if (m.urgent) h += '<span class="chip chip-urgent">至急</span> ';
+  h += '<h2 style="display:inline">' + esc(m.title) + '</h2>';
+  h += '<div class="row-meta" style="margin:8px 0 12px">' + esc(m.sender) + '　' + esc(fmtTime(m.at)) +
+    (m.corrected ? '<span class="chip chip-gray">訂正（' + esc(fmtTime(m.corrected)) + '）</span>' : '') + '</div>';
+  h += '<div class="body-text">' + linkify(m.body) + '</div>';
+  if (m.doc) h += '<button class="btn btn-ghost btn-block" style="margin-top:14px" onclick="go(\'#doc=' + esc(m.doc.id) + '\')">資料を見る：' + esc(m.doc.title) + '</button>';
+  if (m.confirmedAt) h += '<p class="chip chip-ok" style="margin-top:14px;font-size:16px;padding:6px 12px">確認済み（' + esc(fmtTime(m.confirmedAt)) + '）</p>';
+  h += '</div>';
+  h += '<h3>返信</h3>';
+  h += '<p class="hint" style="margin-bottom:8px">この家庭とスタッフだけが見ます。</p>';
+  for (var i = 0; i < m.posts.length; i++) h += post(m.posts[i]);
+  if (!m.posts.length) h += '<p class="muted small">まだ返信はありません。質問があれば下に書いて送ってください。</p>';
+  h += '<div class="card"><label class="lbl" for="replyBox">返信を書く</label><textarea id="replyBox" style="min-height:96px"></textarea>' +
+    '<button class="btn btn-ghost btn-block" style="margin-top:10px" id="replyBtn" onclick="sendReply(\'' + esc(m.id) + '\')">送る</button></div>';
+  view(h);
+  var dock = '';
+  if (m.needConfirmButton && !m.confirmedAt) dock = '<button class="btn btn-primary btn-block" id="confirmBtn" onclick="confirmMsg(\'' + esc(m.id) + '\')">確認しました</button>';
+  setDock(dock);
+}
+function post(p) {
+  var me = p.from === '家庭';
+  return '<div class="post ' + (me ? 'post-me' : 'post-them') + '"><div class="post-meta">' + esc(p.label) + '　' + esc(fmtTime(p.at)) + '</div>' +
+    '<div class="body-text">' + linkify(p.body) + '</div></div>';
+}
+function confirmMsg(id) {
+  var b = $('confirmBtn');
+  busy(b, true);
+  api('confirmMessage', { id: id }).then(function () { toast('確認を送りました'); refreshMe(); showMessage(id); })
+    .catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+function sendReply(id) {
+  var t = $('replyBox').value.trim();
+  if (!t) { toast('返信の内容を書いてください', true); return; }
+  var b = $('replyBtn');
+  busy(b, true);
+  api('postReply', { id: id, body: t }).then(function () { toast('送りました'); showMessage(id); })
+    .catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+
+/* ===== P3 スタッフに連絡 ===== */
+function showInquiry() {
+  CURRENT = 'inq';
+  setChrome('スタッフに連絡する', { back: true, tab: 'list' });
+  view('<div class="card"><p>送り先：' + esc(ME ? ME.sender : '中学連役員') + '</p>' +
+    '<label class="lbl" for="inqBox">伝えたいこと</label><textarea id="inqBox" placeholder="例：明日の練習を欠席します。"></textarea>' +
+    '<p class="hint">この家庭とスタッフだけが見ます。返事は通知でお知らせします。</p></div>');
+  setDock('<button class="btn btn-primary btn-block" id="inqBtn" onclick="sendInquiry()">送る</button>');
+}
+function sendInquiry() {
+  var t = $('inqBox').value.trim();
+  if (!t) { toast('伝えたいことを書いてください', true); return; }
+  var b = $('inqBtn');
+  busy(b, true);
+  api('sendInquiry', { body: t }).then(function (r) {
+    toast('送りました。返事は通知でお知らせします');
+    location.replace('#m=' + r.id);
+  }).catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+
+/* ===== P4 資料・P5 資料表示 ===== */
+function showDocs() {
+  CURRENT = 'docs';
+  setChrome('資料', { tab: 'docs' });
+  var cached = storeJson('icgr_docs');
+  if (cached) drawDocs(cached); else loading();
+  api('listDocs').then(function (r) { storeJson('icgr_docs', r); if (CURRENT === 'docs') drawDocs(r); })
+    .catch(function (e) { if (!cached && !e.auth) view('<div class="card empty">' + esc(e.message) + '</div>'); });
+}
+function drawDocs(r) {
+  if (!r.docs.length) { view('<div class="card empty">まだ資料はありません。<br>参加計画や通信が載ると、ここに並びます。</div>'); return; }
+  var groups = [], byKey = {};
+  for (var i = 0; i < r.docs.length; i++) {
+    var d = r.docs[i];
+    var g = d.eventName || d.category || 'そのほかの資料';
+    if (!byKey[g]) { byKey[g] = []; groups.push(g); }
+    byKey[g].push(d);
+  }
+  var h = '';
+  for (var j = 0; j < groups.length; j++) {
+    h += '<h3>' + esc(groups[j]) + '</h3><div class="list">';
+    var list = byKey[groups[j]];
+    for (var k = 0; k < list.length; k++) {
+      var dc = list[k];
+      var tag = dc.replacedAt && withinDays(dc.replacedAt, 7) ? '<span class="chip chip-warn">差し替え</span>' :
+        (withinDays(dc.postedAt, 7) ? '<span class="chip chip-theme">新しい資料</span>' : '');
+      h += '<button class="row" onclick="go(\'#doc=' + esc(dc.id) + '\')"><span class="row-title">' + esc(dc.title) + '</span>' +
+        '<span class="row-meta">' + esc(fmtDate(dc.replacedAt || dc.postedAt)) + tag + '</span></button>';
+    }
+    h += '</div>';
+  }
+  view(h);
+}
+var DOC_URL = '';
+function showDoc(id) {
+  CURRENT = 'doc';
+  setChrome('資料', { back: true, tab: 'docs' });
+  loading();
+  if (DOC_URL) { try { URL.revokeObjectURL(DOC_URL); } catch (e) { /* なくてよい */ } DOC_URL = ''; }
+  api('getFile', { id: id }).then(function (f) {
+    if (f.kind === 'リンク') {
+      view('<div class="card"><h2>' + esc(f.title) + '</h2><p>この資料はほかのページにあります。</p>' +
+        '<a class="btn btn-primary btn-block" href="' + esc(f.url) + '" target="_blank" rel="noopener">開く</a></div>');
       return;
     }
-    hideTabs();
-    document.getElementById('errorText').textContent = '読み込めませんでした：' + err.message;
-    show('errorView', true);
-  });
+    var bin = atob(f.base64), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var blob = new Blob([arr], { type: f.mime });
+    DOC_URL = URL.createObjectURL(blob);
+    var h = '<div class="card"><h2>' + esc(f.title) + '</h2>';
+    if (/^image\//.test(f.mime)) h += '<img src="' + DOC_URL + '" alt="' + esc(f.title) + '" style="width:100%;border-radius:8px">';
+    else if (/pdf/.test(f.mime)) h += '<iframe src="' + DOC_URL + '" title="' + esc(f.title) + '" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:8px"></iframe>' +
+      '<p class="hint">うまく表示されないときは「保存」を押して開いてください。</p>';
+    else h += '<p>この種類のファイルは画面に表示できません。「保存」を押して開いてください。</p>';
+    h += '</div>';
+    view(h);
+    setDock('<a class="btn btn-primary btn-block" href="' + DOC_URL + '" download="' + esc(f.name) + '">保存</a>');
+  }).catch(function (e) { if (!e.auth) view('<div class="card empty">' + esc(e.message) + '</div>'); });
 }
 
-function showTab(name) {
-  CURRENT_TAB = name;
-  var btns = document.querySelectorAll('nav.tabs button');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].className = btns[i].getAttribute('data-tab') === name ? 'active' : '';
-  }
-  hideTabs();
-  show('tab-' + name, true);
-  window.scrollTo(0, 0);
+/* ===== P6 大会（第２段階で写真・結果） ===== */
+function showEvents() {
+  CURRENT = 'events';
+  setChrome('大会', { tab: 'events' });
+  view('<div class="card empty">公開されている大会はまだありません。</div>');
 }
 
-function renderAll() {
-  renderMessages();
-  renderDocFilter();
-  renderDocs();
-  renderBadges();
-}
-
-// ===== お知らせ =====
-function findMsg(id) {
-  for (var i = 0; i < FEED.messages.length; i++) if (FEED.messages[i].id === id) return FEED.messages[i];
-  return null;
-}
-
-function msgHtml(m) {
-  var unread = !m.readAt;
-  var h = '<div class="card msg' + (unread ? ' unread' : '') + '" id="msg-' + m.id + '">';
-  h += '<div class="msg-head" onclick="toggleMsg(\'' + m.id + '\')">';
-  h += '<div class="msg-title">' + (unread ? '<span class="dot"></span>' : '') + '<span>' + esc(m.title) + '</span></div>';
-  h += '<div class="msg-meta">' + esc(m.at) + '　' + esc(m.sender) + (m.eventName ? '　' + esc(m.eventName) : '') + '</div>';
-  if (m.needAck && !m.ackAt) h += '<span class="tag tag-warn">要確認</span>';
-  if (m.needAck && m.ackAt) h += '<span class="tag tag-ok">確認済み</span>';
-  h += '</div>';
-  h += '<div class="msg-body"' + (OPEN[m.id] ? '' : ' hidden') + '>' + linkify(m.body);
-  if (m.needAck) {
-    if (m.ackAt) {
-      h += '<div class="ack-box done">確認済み（' + esc(m.ackAt) + '）</div>';
+/* ===== P8 設定 ===== */
+function showSettings() {
+  CURRENT = 'settings';
+  setChrome('設定', { tab: 'settings' });
+  loading();
+  Promise.all([refreshMe(), api('listDevices')]).then(function (r) {
+    var me = r[0], devs = r[1];
+    var h = '<h3 style="margin-top:4px">知らせの受け取り方（この端末）</h3><div class="card">';
+    var on = me.device.notify === 'オン';
+    h += '<p>' + (on ? '<b>通知</b>で受け取ります。届かなかった連絡は、19時ごろにメールでもお知らせします。' :
+      '<b>メール</b>で受け取ります。届いた連絡は、19時ごろにまとめてメールでお知らせします。') + '</p>';
+    if (on) {
+      h += '<div class="btn-row"><button class="btn btn-ghost" id="testBtn" onclick="testPush()">通知のテスト</button>' +
+        '<button class="btn btn-ghost" onclick="pushOff()">メールで受け取る</button></div>';
+    } else if (pushPossible()) {
+      h += '<button class="btn btn-primary btn-block" id="pushOnBtn" onclick="pushOn()">通知で受け取る（おすすめ）</button>';
+    } else if (isIOS() && !isStandalone()) {
+      h += '<p class="hint">通知で受け取るには、ホーム画面に追加して、そこから開いてください（下の「困ったとき」に手順があります）。</p>';
     } else {
-      h += '<div class="ack-box">内容を確認したら、ボタンを押してください。' +
-           '<button class="btn btn-primary btn-block" id="ackBtn-' + m.id + '" onclick="ackMsg(\'' + m.id + '\')">確認しました</button></div>';
+      h += '<p class="hint">この端末では通知が使えないため、メールで受け取ります。</p>';
     }
+    h += '</div>';
+    h += '<h3>通知が届かないときに使うメール</h3><div class="card"><p>' + esc(me.email || '（まだありません）') + '</p>' +
+      '<button class="btn btn-ghost btn-block" onclick="changeEmail()">メールアドレスを変える</button></div>';
+    h += '<h3>家族の端末</h3><div class="card"><p class="small">家族のスマホでも使えるようにします。家族のスマホのカメラで読むQRを出します。</p>' +
+      '<button class="btn btn-ghost btn-block" onclick="addFamilyDevice()">家族の端末を追加</button></div>';
+    h += '<h3>この家庭の端末（' + devs.devices.length + '／' + devs.limit + '台）</h3><div class="list">';
+    for (var i = 0; i < devs.devices.length; i++) {
+      var d = devs.devices[i];
+      h += '<div class="row" style="cursor:default"><span class="row-title">' + esc(d.name) + (d.self ? '　<span class="chip chip-theme">この端末</span>' : '') + '</span>' +
+        '<span class="row-meta">最後に使った日：' + esc(fmtDate(d.lastUsed)) + '　知らせ：' + (d.notify === 'オン' ? '通知' : 'メール') +
+        '<button class="link" onclick="removeDev(\'' + esc(d.id) + '\',' + (d.self ? 'true' : 'false') + ')">登録解除</button></span></div>';
+    }
+    h += '</div>';
+    h += '<div class="list"><button class="row" onclick="showConsent()"><span class="row-title">同意した内容</span></button>' +
+      '<button class="row" onclick="go(\'#help\')"><span class="row-title">困ったとき</span></button></div>';
+    view(h);
+  }).catch(function (e) { if (!e.auth) view('<div class="card empty">' + esc(e.message) + '</div>'); });
+}
+function pushPossible() { return ME && ME.pushReady && pushCapable() && !(isIOS() && !isStandalone()); }
+function pushOn() {
+  var b = $('pushOnBtn'); busy(b, true, '設定中…');
+  getPushToken(onForeground).then(function (t) { return api('savePushToken', { token: t }).then(function () { store('icgr_token', t); }); })
+    .then(function () { toast('通知で受け取るようにしました'); showSettings(); })
+    .catch(function (e) { busy(b, false); toast(e.message + ' スマホの設定で、この画面からの通知を許可してください。', true); });
+}
+function pushOff() {
+  openModal('メールで受け取りますか', '<p>この端末には通知が届かなくなります。連絡は、19時ごろにまとめてメールでお知らせします。</p>', [
+    { label: 'やめる' },
+    { label: 'メールで受け取る', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('updateSettings', { notify: 'オフ' }).then(function () { closeModal(); toast('メールで受け取るようにしました'); showSettings(); })
+        .catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+function testPush() {
+  var b = $('testBtn'); busy(b, true);
+  api('sendTestPush').then(function () { busy(b, false); toast('テストの通知を送りました'); })
+    .catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+function changeEmail() {
+  openModal('メールアドレスを変える', '<label class="lbl" for="newMail">新しいメールアドレス</label><input type="email" id="newMail" inputmode="email" autocomplete="email">', [
+    { label: 'やめる' },
+    { label: '保存', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('updateSettings', { email: $('newMail').value }).then(function () { closeModal(); toast('保存しました'); showSettings(); })
+        .catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+var INVITE_TIMER = null;
+function addFamilyDevice() {
+  api('issueInvite').then(function (r) {
+    openModal('家族の端末を追加', '<p>家族のスマホのカメラで、このQRを読んでください。</p><div class="qr-box" id="inviteQr"></div>' +
+      '<p class="center">コード：<b style="letter-spacing:2px">' + esc(r.code) + '</b></p><p class="center hint" id="inviteLeft">10分で使えなくなります。</p>' +
+      '<p class="hint">iPhoneの家族は、読んだあとホーム画面に追加し、そこから開いてもう一度このQRを読みます。</p>', [{ label: '閉じる', cls: 'btn-primary' }]);
+    if (typeof QRCode !== 'undefined') new QRCode($('inviteQr'), { text: r.url || r.code, width: 440, height: 440, correctLevel: QRCode.CorrectLevel.M });
+    var end = parseTime(r.until).getTime() + (parseInt(r.until.slice(17, 19), 10) || 0) * 1000;
+    clearInterval(INVITE_TIMER);
+    INVITE_TIMER = setInterval(function () {
+      var el = $('inviteLeft');
+      if (!el) { clearInterval(INVITE_TIMER); return; }
+      var s = Math.max(0, Math.round((end - new Date().getTime()) / 1000));
+      el.textContent = s ? 'あと' + Math.floor(s / 60) + '分' + (s % 60) + '秒で使えなくなります。' : 'このQRは使えなくなりました。もう一度「家族の端末を追加」を押してください。';
+    }, 1000);
+  }).catch(function (e) { toast(e.message, true); });
+}
+function removeDev(id, self) {
+  openModal('登録を解除しますか', '<p>' + (self ? 'この端末では、もう一度カードのQRで登録するまで使えなくなります。' : 'その端末では、もう一度登録するまで使えなくなります。') + '</p>', [
+    { label: 'やめる' },
+    { label: '登録解除', cls: 'btn-danger', fn: function (b) {
+      busy(b, true);
+      api('removeDevice', { id: id }).then(function (r) {
+        closeModal();
+        if (r.self) { store(KEY, null); store('icgr_token', null); toast('この端末の登録を解除しました'); showRegister(); }
+        else { toast('登録を解除しました'); showSettings(); }
+      }).catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+function showConsent() {
+  api('consentText').then(function (c) {
+    var lines = String(c.summary || '').split('\n'), li = '';
+    for (var i = 0; i < lines.length; i++) if (lines[i]) li += '<li>' + esc(lines[i]) + '</li>';
+    openModal('同意した内容', '<p class="hint">' + esc(fmtTime(c.at)) + 'に同意（第' + esc(c.version) + '版）</p><ul class="consent-box">' + li + '</ul>' +
+      '<details><summary>全文を読む</summary><div class="body-text">' + esc(c.body) + '</div></details>', [{ label: '閉じる', cls: 'btn-primary' }]);
+  }).catch(function (e) { toast(e.message, true); });
+}
+
+/* ===== P9 困ったとき ===== */
+var SHARE_PIC = '<svg viewBox="0 0 56 56"><rect x="1" y="1" width="54" height="54" rx="12" fill="#e9f2d6"/><path d="M28 12v22M20 20l8-8 8 8" fill="none" stroke="#2b6b57" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 26h-2v18h24V26h-2" fill="none" stroke="#2b6b57" stroke-width="3" stroke-linejoin="round"/></svg>';
+var ADD_PIC = '<svg viewBox="0 0 56 56"><rect x="1" y="1" width="54" height="54" rx="12" fill="#e9f2d6"/><rect x="14" y="14" width="28" height="28" rx="6" fill="none" stroke="#2b6b57" stroke-width="3"/><path d="M28 21v14M21 28h14" stroke="#2b6b57" stroke-width="3" stroke-linecap="round"/></svg>';
+var APP_PIC = '<svg viewBox="0 0 56 56"><rect x="4" y="4" width="48" height="48" rx="11" fill="#2b6b57"/><rect x="4" y="40" width="48" height="12" rx="0" fill="#e4efb4"/><text x="28" y="31" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="sans-serif">ICGR</text></svg>';
+function addHomeSteps() {
+  return '<div class="pic">' + SHARE_PIC + '<div><b>１</b>　Safariの画面の下にある共有ボタン（四角から上向きの矢印）を押す</div></div>' +
+    '<div class="pic">' + ADD_PIC + '<div><b>２</b>　「ホーム画面に追加」を選び、右上の「追加」を押す</div></div>' +
+    '<div class="pic">' + APP_PIC + '<div><b>３</b>　ホーム画面にできた「ICGR連絡」から開く</div></div>';
+}
+function showHelp() {
+  CURRENT = 'help';
+  setChrome('困ったとき', { back: true, tab: 'settings' });
+  var h = '<details><summary>通知が来ない</summary><div><p>１　設定の「通知のテスト」を押して、届くか確かめてください。</p>' +
+    '<p>２　届かないときは、スマホの「設定」→「通知」で、ICGR連絡（またはブラウザ）の通知が許可されているか確かめてください。</p>' +
+    '<p>３　iPhoneは、ホーム画面のアイコンから開いたときだけ通知が届きます。</p><p>通知が届かなかった連絡は、19時ごろにメールでもお知らせします。</p></div></details>' +
+    '<details><summary>スマホを買い替える</summary><div><p>古いスマホで「設定」→「家族の端末を追加」を押し、出てきたQRを新しいスマホで読みます。新しいスマホで使えるようになったら、古いスマホを「登録解除」してください。</p>' +
+    '<p>古いスマホがないときは、登録カードのQRで登録し直してください。カードもないときは、スタッフに連絡してください。</p></div></details>' +
+    '<details><summary>家族も使いたい</summary><div><p>「設定」→「家族の端末を追加」で出るQRを、家族のスマホのカメラで読みます。同意はやり直さなくてかまいません。１家庭で' + 3 + '台まで登録できます。</p></div></details>' +
+    '<details><summary>ホーム画面への追加のしかた</summary><div><p><b>iPhone</b></p>' + addHomeSteps() +
+    '<p style="margin-top:10px"><b>Android</b></p><p>Chromeの右上の「︙」を押し、「ホーム画面に追加」（または「アプリをインストール」）を選びます。</p></div></details>' +
+    '<details><summary>登録した端末の数がいっぱいになった</summary><div><p>「設定」の「この家庭の端末」から、使っていない端末を「登録解除」してください。そのあと、新しい端末を登録できます。</p></div></details>';
+  view(h);
+  setDock('<button class="btn btn-primary btn-block" onclick="go(\'#inq\')">解決しないときはスタッフに連絡する</button>');
+}
+
+/* ===== P0 登録 ===== */
+var REG = {};
+function pendingCode() {
+  var p = storeJson(PENDING);
+  if (p && new Date().getTime() - p.at < 3 * 86400000) return p.code;
+  return '';
+}
+function regChrome(title) {
+  setChrome(title || '登録', { noNav: true });
+  $('who').textContent = '';
+}
+function showRegister(fromMail) {
+  stopScan();
+  REG = { token: '', notify: 'メール' };
+  var ios = isIOS(), sa = isStandalone();
+  if (ios && !sa && fromMail) return regFromMail();
+  if (ios && !sa && store(BROWSER_MODE) !== '1') return regAddHome();
+  regCode();
+}
+// メールのリンクからSafariで開いたとき（ホーム画面から使っている家庭）
+function regFromMail() {
+  regChrome('ICGR連絡');
+  view('<div class="card"><p class="big-q">ホーム画面の「ICGR連絡」から開いてください</p>' +
+    '<div class="pic">' + APP_PIC + '<div>ホーム画面にあるこのアイコンです。そこから開くと、連絡が見られます。</div></div></div>' +
+    '<button class="link" onclick="store(\'' + BROWSER_MODE + '\',\'1\');regCode()">ホーム画面に追加していない（このまま登録する）</button>');
+}
+// iPhoneのSafariで開いたら、先にホーム画面に追加してもらう
+function regAddHome() {
+  regChrome('はじめに');
+  view('<div class="card"><p class="big-q">はじめに、ホーム画面に追加してください</p>' +
+    '<p>iPhoneは、ホーム画面に追加して開いたときだけ通知が届きます。</p>' + addHomeSteps() +
+    '<p style="margin-top:12px">ホーム画面の「ICGR連絡」から開くと、カードのQRを読む画面になります。</p></div>' +
+    '<button class="link" onclick="store(\'' + BROWSER_MODE + '\',\'1\');regCode()">ホーム画面に追加しないで使う（知らせはメールで届きます）</button>');
+}
+function regCode() {
+  regChrome('登録');
+  var pc = pendingCode();
+  if (pc) { checkCode(pc); return; }
+  view('<div class="card"><p class="big-q">登録カードのQRを読んでください</p>' +
+    '<button class="btn btn-primary btn-block" id="scanBtn" onclick="regScan()">カードのQRを読む</button>' +
+    '<div id="scanArea" hidden style="margin-top:12px"><video class="scan" id="scanVideo" muted></video><button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="stopScan();regCode()">読むのをやめる</button></div>' +
+    '<label class="lbl" for="codeIn" style="margin-top:20px">または、カードのコードを入れる</label>' +
+    '<input type="text" id="codeIn" class="code-input" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH" maxlength="9" oninput="this.value=codeFormat(this.value)">' +
+    '<button class="btn btn-ghost btn-block" style="margin-top:10px" id="codeBtn" onclick="checkCode($(\'codeIn\').value)">次へ</button><div class="err" id="regErr"></div></div>');
+}
+function regScan() {
+  $('scanArea').hidden = false; $('scanBtn').hidden = true;
+  startScan($('scanVideo'), function (code) { checkCode(code); }, function (msg) { $('scanArea').hidden = true; $('scanBtn').hidden = false; $('regErr').textContent = msg; });
+}
+function checkCode(code) {
+  REG.code = code;
+  var b = $('codeBtn'); busy(b, true, '確かめています…');
+  apiCall('checkCode', { code: code }).then(function (r) {
+    store(PENDING, null);
+    REG.info = r;
+    if (r.type !== '家庭') { regError('これはスタッフ用のカードです。スタッフは指導者ポータルで登録してください。'); return; }
+    if (r.deviceFull) { regError('この家庭の端末は登録できる台数がいっぱいです。登録済みの端末の「設定」から、使っていない端末を登録解除してください。'); return; }
+    regStep1();
+  }).catch(function (e) { store(PENDING, null); regCode(); $('regErr').textContent = e.message; });
+}
+function regError(msg) { regCode(); $('regErr').textContent = msg; }
+function steps(n) { return '<div class="steps">' + n + '／４</div>'; }
+function regStep1() {
+  view('<div class="card">' + steps('１') + '<p class="big-q">' + esc(REG.info.name) + 'さんの保護者として登録します</p>' +
+    '<p class="muted">選手名がちがうときは「ちがう」を押してください。</p></div>');
+  setDock('<div class="btn-row"><button class="btn btn-ghost" onclick="regWrong()">ちがう</button><button class="btn btn-primary" onclick="regStep2()">はい</button></div>');
+}
+function regWrong() {
+  setDock('');
+  view('<div class="card"><p class="big-q">カードの選手名を確かめてください</p><p>カードとちがう選手名が出たときは、スタッフにお知らせください。</p>' +
+    '<button class="btn btn-ghost btn-block" onclick="regCode()">最初にもどる</button></div>');
+}
+function regStep2() {
+  if (REG.info.consented) { regStep3(); return; }
+  var c = REG.info.consent || { summary: '', body: '' };
+  var lines = String(c.summary || '').split('\n'), li = '';
+  for (var i = 0; i < lines.length; i++) if (lines[i]) li += '<li>' + esc(lines[i]) + '</li>';
+  view('<div class="card">' + steps('２') + '<p class="big-q">次のことに同意してください</p><ul class="consent-box">' + li + '</ul>' +
+    '<details><summary>全文を読む</summary><div class="body-text">' + esc(c.body) + '</div></details></div>');
+  setDock('<button class="btn btn-primary btn-block" onclick="REG.agree=true;regStep3()">同意して進む</button>');
+}
+function regStep3() {
+  var canPush = pushCapable() && !(isIOS() && !isStandalone());
+  var h = '<div class="card">' + steps('３') + '<p class="big-q">知らせの受け取り方を選んでください</p>';
+  if (canPush) {
+    h += '<div id="pushArea">' + (REG.token ? '<p class="chip chip-ok" style="font-size:16px;padding:6px 12px">通知で受け取ります</p>' :
+      '<button class="btn btn-primary btn-block" id="regPushBtn" onclick="regPush()">通知で受け取る（おすすめ）</button>' +
+      '<p class="hint">押すと、スマホが「通知を許可しますか」と聞きます。「許可」を押してください。</p>') + '</div>';
+  } else {
+    h += '<p>この端末では通知が使えないため、<b>メール</b>で受け取ります。届いた連絡は、19時ごろにまとめてお知らせします。</p>';
   }
-  h += '</div></div>';
-  return h;
+  var hasMail = REG.info.hasEmail;
+  h += '<label class="lbl" for="regMail">通知が届かないときに使うメールアドレス' + (hasMail ? '（変えるときだけ）' : '') + '</label>' +
+    '<input type="email" id="regMail" inputmode="email" autocomplete="email" placeholder="example@example.jp">' +
+    (hasMail ? '<p class="hint">この家庭のメールアドレスは登録されています。</p>' : '') + '<div class="err" id="regErr"></div></div>';
+  view(h);
+  setDock('<button class="btn btn-primary btn-block" id="regBtn" onclick="regSubmit()">登録する</button>');
 }
-
-function renderMessages() {
-  var box = document.getElementById('tab-msgs');
-  if (!FEED.messages.length) { box.innerHTML = '<div class="card center">お知らせはまだありません。</div>'; return; }
-  var h = '';
-  for (var i = 0; i < FEED.messages.length; i++) h += msgHtml(FEED.messages[i]);
-  box.innerHTML = h;
-}
-
-function rerenderMsg(m) {
-  var el = document.getElementById('msg-' + m.id);
-  if (el) el.outerHTML = msgHtml(m);
-  renderBadges();
-}
-
-function toggleMsg(id) {
-  var m = findMsg(id);
-  if (!m) return;
-  OPEN[id] = !OPEN[id];
-  if (OPEN[id] && !m.readAt) {
-    m.readAt = 'local';
-    api('markRead', { msgId: id }).then(function (j) { m.readAt = j.readAt; }).catch(function () { m.readAt = ''; });
-  }
-  rerenderMsg(m);
-}
-
-function ackMsg(id) {
-  var m = findMsg(id);
-  var btn = document.getElementById('ackBtn-' + id);
-  if (btn) { btn.disabled = true; btn.textContent = '送信中…'; }
-  api('ack', { msgId: id }).then(function (j) {
-    m.readAt = j.readAt; m.ackAt = j.ackAt;
-    OPEN[id] = true;
-    rerenderMsg(m);
-    toast('確認を送りました');
-  }).catch(function (err) {
-    if (btn) { btn.disabled = false; btn.textContent = '確認しました'; }
-    toast('送れませんでした：' + err.message, true);
+function regPush() {
+  var b = $('regPushBtn'); busy(b, true, '設定中…');
+  getPushToken(null).then(function (t) {
+    REG.token = t;
+    $('pushArea').innerHTML = '<p class="chip chip-ok" style="font-size:16px;padding:6px 12px">通知で受け取ります</p>';
+  }).catch(function () {
+    $('pushArea').innerHTML = '<p>通知が許可されなかったため、<b>メール</b>で受け取ります。あとから「設定」で通知に変えられます。</p>';
   });
 }
-
-// ===== 資料 =====
-function renderDocFilter() {
-  var sel = document.getElementById('docFilter');
-  var cur = sel.value;
-  var used = {};
-  var hasCommon = false;
-  for (var i = 0; i < FEED.documents.length; i++) {
-    if (FEED.documents[i].eventId) used[FEED.documents[i].eventId] = true; else hasCommon = true;
-  }
-  var h = '<option value="">すべての資料</option>';
-  for (var j = 0; j < FEED.events.length; j++) {
-    var ev = FEED.events[j];
-    if (used[ev.id]) h += '<option value="' + esc(ev.id) + '">' + esc(ev.date + '　' + ev.name) + '</option>';
-  }
-  if (hasCommon) h += '<option value="_common">共通の資料</option>';
-  sel.innerHTML = h;
-  sel.value = cur;
-  if (sel.value !== cur) sel.value = '';
+function regSubmit() {
+  var mail = $('regMail').value.trim();
+  if (!mail && !REG.info.hasEmail) { $('regErr').textContent = 'メールアドレスを入れてください。'; return; }
+  var b = $('regBtn'); busy(b, true, '登録しています…');
+  apiCall('register', { code: REG.code, agree: !!REG.agree, email: mail, token: REG.token, deviceName: deviceLabel(),
+    openMode: isStandalone() ? 'ホーム画面' : 'ブラウザ' }).then(function (r) {
+    store(KEY, r.key);
+    if (REG.token) store('icgr_token', REG.token);
+    regDone();
+  }).catch(function (e) { busy(b, false); $('regErr').textContent = e.message; });
+}
+function regDone() {
+  view('<div class="card center">' + steps('４') + '<p class="big-q">登録できました</p>' +
+    (REG.token ? '<p>通知が届くか、ここで試せます。</p><button class="btn btn-ghost btn-block" id="testBtn" onclick="testPush()">通知のテスト</button>' :
+      '<p>連絡は、19時ごろにまとめてメールでもお知らせします。</p>') + '</div>');
+  setDock('<button class="btn btn-primary btn-block" onclick="location.hash=\'#list\';init()">連絡を見る</button>');
 }
 
-function renderDocs() {
-  var f = document.getElementById('docFilter').value;
-  var box = document.getElementById('docList');
-  var h = '';
-  for (var i = 0; i < FEED.documents.length; i++) {
-    var d = FEED.documents[i];
-    if (f === '_common' && d.eventId) continue;
-    if (f && f !== '_common' && d.eventId !== f) continue;
-    var stamp = d.updatedAt ? d.updatedAt + ' 更新' : d.createdAt;
-    h += '<div class="card doc"><div>';
-    h += '<div class="doc-title">' + esc(d.title) + '</div>';
-    h += '<div class="msg-meta">' + esc(d.eventName || '共通') + '　' + esc(stamp) + '</div>';
-    if (isNew(d.updatedAt || d.createdAt)) h += '<span class="tag tag-new">新着</span>';
-    h += '</div><div class="doc-actions">';
-    if (d.viewUrl) h += '<a class="btn btn-outline" href="' + esc(d.viewUrl) + '" target="_blank" rel="noopener">開く</a>';
-    if (d.downloadUrl) h += '<a class="btn btn-outline" href="' + esc(d.downloadUrl) + '" target="_blank" rel="noopener">ダウンロード</a>';
-    h += '</div></div>';
-  }
-  box.innerHTML = h || '<div class="card center">資料はまだありません。</div>';
-}
-
-function renderBadges() {
-  var n = 0, i;
-  for (i = 0; i < FEED.messages.length; i++) {
-    var m = FEED.messages[i];
-    if (!m.readAt || (m.needAck && !m.ackAt)) n++;
-  }
-  var dn = 0;
-  for (i = 0; i < FEED.documents.length; i++) {
-    if (isNew(FEED.documents[i].updatedAt || FEED.documents[i].createdAt)) dn++;
-  }
-  var b = document.getElementById('msgBadge');
-  b.textContent = n; b.hidden = n === 0;
-  var c = document.getElementById('docBadge');
-  c.textContent = dn; c.hidden = dn === 0;
-}
-
-document.getElementById('codeInput').addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') submitCode();
-});
-
+window.addEventListener('online', function () { setOffline(false); });
 init();
 </script>
 </body>
