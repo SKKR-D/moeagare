@@ -1677,6 +1677,21 @@ function seedDemo() {
   Logger.log('デモの準備ができました。指導者ポータルの「その他」→「登録カードの印刷」から、テストの家庭のカードを印刷できます。テストスタッフの登録コードは「その他」→「スタッフ」で見られます。');
 }
 
+// 動作確認用：スタッフ一人ひとりに「氏名（テスト）」の家庭を作る（メモ「デモ」。deleteDemo で消える）
+function seedStaffTests() {
+  var staff = readTable('スタッフ'), n = 0;
+  var u = { staff: { '氏名': 'デモ準備' }, id: 'S001' };
+  for (var i = 0; i < staff.length; i++) {
+    var st = staff[i];
+    if (st['状態'] === '停止' || st['氏名'] === 'テストスタッフ') continue;
+    var name = String(st['氏名']).replace(/\s/g, '') + '（テスト）';
+    if (findBy('家庭', '選手名', name)) continue;
+    adminSaveFamily(u, { name: name, gender: '', memo: 'デモ' });
+    n++;
+  }
+  Logger.log('スタッフ用のテストの家庭を' + n + '件作りました。「その他」→「登録カードの印刷」で印刷できます。');
+}
+
 function deleteDemo() {
   var fams = readTable('家庭');
   var ids = {}, i;
