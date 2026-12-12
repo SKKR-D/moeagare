@@ -30,27 +30,31 @@
 .bar i { display: block; height: 100%; background: var(--theme); }
 table.log { width: 100%; border-collapse: collapse; font-size: 15px; background: #fff; }
 table.log td { border-top: 1px solid var(--line); padding: 8px; vertical-align: top; }
-/* 登録カード（A4に８枚：２列×４段） */
+/* 登録カード：エーワン 51003（名刺サイズ10面、91×55mm、２列×５段、上下11mm・左右14mm） */
 #printArea { display: none; }
 @media print {
   @page { size: A4; margin: 0; }
   body { background: #fff; }
   body > *:not(#printArea) { display: none !important; }
   #printArea { display: block; }
-  .sheet { width: 210mm; height: 297mm; display: grid; grid-template-columns: 105mm 105mm; grid-template-rows: repeat(4, 74.25mm); page-break-after: always; }
+  .sheet { width: 210mm; height: 297mm; box-sizing: border-box; padding: 11mm 14mm; overflow: hidden; page-break-after: always; }
   .sheet:last-child { page-break-after: auto; }
 }
-.reg-card { box-sizing: border-box; border: 0.3mm dashed #999; padding: 5mm 6mm; display: flex; gap: 4mm; font-size: 9.5pt; line-height: 1.45; color: #000; overflow: hidden; }
-.reg-card .qr { flex: none; width: 30mm; }
-.reg-card .qr img, .reg-card .qr canvas { width: 30mm !important; height: 30mm !important; }
-.reg-card .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13pt; font-weight: 700; letter-spacing: 1px; text-align: center; margin-top: 1.5mm; }
-.reg-card h4 { margin: 0 0 1mm; font-size: 10.5pt; }
-.reg-card .nm { font-size: 12pt; font-weight: 700; margin-bottom: 1.5mm; }
-.reg-card ol { margin: 0; padding-left: 4.5mm; }
-.reg-card .note { font-size: 8pt; margin-top: 1.5mm; }
-.preview-cards { display: grid; grid-template-columns: 1fr; gap: 8px; }
-@media (min-width: 640px) { .preview-cards { grid-template-columns: 1fr 1fr; } }
-.preview-cards .reg-card { background: #fff; border-radius: 8px; min-height: 74mm; }
+.sheet-in { display: grid; grid-template-columns: 91mm 91mm; grid-template-rows: repeat(5, 55mm); }
+.reg-card { box-sizing: border-box; width: 91mm; height: 55mm; padding: 4mm 4mm 3mm; display: flex; gap: 3mm; font-size: 7.5pt; line-height: 1.4; color: #000; overflow: hidden; background: #fff; }
+.guide .reg-card { outline: 0.2mm solid #999; outline-offset: -0.1mm; }
+.reg-card .qr { flex: none; width: 26mm; }
+.reg-card .qr img, .reg-card .qr canvas { width: 26mm !important; height: 26mm !important; }
+.reg-card .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10pt; font-weight: 700; letter-spacing: 0.5px; text-align: center; margin-top: 1mm; }
+.reg-card .org { font-size: 6.5pt; text-align: center; margin-top: 1mm; }
+.reg-card h4 { margin: 0 0 0.8mm; font-size: 8pt; }
+.reg-card .nm { font-size: 10.5pt; font-weight: 700; margin-bottom: 1mm; line-height: 1.3; }
+.reg-card ol { margin: 0; padding-left: 3.8mm; }
+.reg-card li { margin: 0.3mm 0; }
+.reg-card .note { font-size: 6.5pt; margin-top: 1mm; }
+.preview-cards .reg-card { border: 1px solid var(--line); border-radius: 4px; margin: 0 auto; }
+.print-opts .row2 { display: flex; gap: 10px; }
+.print-opts .row2 > div { flex: 1; }
 </style>
 </head>
 <body>
@@ -871,7 +875,7 @@ function showCards() {
 }
 function drawCards() {
   var r = FAMS, n = 0, i;
-  var h = '<div class="card"><p>A4の紙１枚に８枚並びます。切り取って、各家庭に渡してください。</p><div class="fam-pick" style="max-height:none">';
+  var h = '<div class="card"><p>名刺サイズ10面のカード用紙（エーワン 51003）に印刷します。</p><div class="fam-pick" style="max-height:none">';
   for (i = 0; i < r.families.length; i++) {
     var f = r.families[i];
     if (f.status === '停止') continue;
@@ -879,6 +883,7 @@ function drawCards() {
     h += '<label class="check"><input type="checkbox" ' + (CARD_SEL[f.id] ? 'checked' : '') + ' onchange="CARD_SEL[\'' + esc(f.id) + '\']=this.checked;drawCards()">' + esc(f.name) + (f.registered ? '（登録済み）' : '') + '</label>';
   }
   h += '</div><div class="btn-row" style="margin-top:10px"><button class="btn btn-ghost" onclick="selAll(true)">すべて選ぶ</button><button class="btn btn-ghost" onclick="selAll(false)">すべて外す</button></div></div>';
+  h += printOptsHtml();
   h += '<h3>見本（１枚目）</h3><div class="preview-cards" id="prev"></div>';
   view(h);
   setDock('<button class="btn btn-primary btn-block" onclick="printCards()"' + (n ? '' : ' disabled') + '>' + n + '枚を印刷</button>');
@@ -891,20 +896,51 @@ function cardUrl(f) { return PORTAL_BASE + 'index.html?code=' + String(f.code).r
 function cardHtml(f, qid) {
   return '<div class="reg-card"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(f.code) + '</div></div><div>' +
     '<h4>強化指定事業システム 登録カード</h4><div class="nm">' + esc(f.name) + ' さんの保護者用</div><ol>' +
-    '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは、開いた画面の案内にそって「ホーム画面に追加」してから開く</li><li>画面にしたがって登録する（家族のスマホは、登録後の「設定」から追加）</li></ol>' +
-    '<div class="note">このカードは、ほかの人に見せたり渡したりしないでください。なくしたときはスタッフへ。</div></div></div>';
+    '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは、画面の案内にそって「ホーム画面に追加」してから開く</li><li>画面にしたがって登録する</li></ol>' +
+    '<div class="note">ほかの人に見せたり渡したりしないでください。なくしたときはスタッフへ。岩手県中学生ソフトテニス連盟</div></div></div>';
 }
-function drawQr(id, f) { if (typeof QRCode !== 'undefined') new QRCode($(id), { text: cardUrl(f), width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); }
+function drawQr(id, f) { qrInto(id, cardUrl(f)); }
+function qrInto(id, url) { if (typeof QRCode !== 'undefined') new QRCode($(id), { text: url, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); }
+
+/* 印刷の位置合わせ（端末ごとに覚えておく） */
+function printOpts() {
+  var o = storeJson('icgr_print_opts') || {};
+  return { x: +o.x || 0, y: +o.y || 0, guide: !!o.guide, start: Math.min(10, Math.max(1, +o.start || 1)) };
+}
+function savePrintOpts() {
+  storeJson('icgr_print_opts', { x: parseFloat($('poX').value) || 0, y: parseFloat($('poY').value) || 0, guide: $('poGuide').checked, start: +$('poStart').value || 1 });
+}
+function printOptsHtml() {
+  var o = printOpts(), st = '';
+  var zen = function (n) { return n < 10 ? '０１２３４５６７８９'.charAt(n) : String(n); };
+  for (var i = 1; i <= 10; i++) st += '<option value="' + i + '"' + (o.start === i ? ' selected' : '') + '>' + zen(i) + '枚目から（' + (i % 2 ? '左' : '右') + '・' + zen(Math.ceil(i / 2)) + '段目）</option>';
+  return '<details class="print-opts"><summary>印刷の位置合わせ</summary><div>' +
+    '<div class="row2"><div><label class="lbl" for="poX">横（mm）</label><input type="text" inputmode="decimal" id="poX" value="' + o.x + '" onchange="savePrintOpts()"></div>' +
+    '<div><label class="lbl" for="poY">縦（mm）</label><input type="text" inputmode="decimal" id="poY" value="' + o.y + '" onchange="savePrintOpts()"></div></div>' +
+    '<p class="hint">右・下にずらすときはプラス、左・上はマイナス。</p>' +
+    '<label class="lbl" for="poStart">使いかけの用紙のとき</label><select id="poStart" onchange="savePrintOpts()">' + st + '</select>' +
+    '<label class="check"><input type="checkbox" id="poGuide" ' + (o.guide ? 'checked' : '') + ' onchange="savePrintOpts()">カードの枠線を印刷する（普通紙で位置を確かめるとき）</label>' +
+    '<p class="hint">印刷の倍率は「100％（実際のサイズ）」にしてください。はじめに普通紙に印刷し、カード用紙と重ねて位置を確かめてから、カード用紙に印刷すると確実です。</p></div></details>';
+}
+// items：[{ html: カードのHTML（QRの場所は id="{Q}"）, url: QRの中身 }]
+function printLayout(items) {
+  var o = printOpts(), cells = [], i;
+  for (i = 1; i < o.start; i++) cells.push(null);
+  for (i = 0; i < items.length; i++) cells.push(items[i]);
+  var h = '';
+  for (i = 0; i < cells.length; i++) {
+    if (i % 10 === 0) h += (i ? '</div></div>' : '') + '<div class="sheet' + (o.guide ? ' guide' : '') + '"><div class="sheet-in" style="transform:translate(' + o.x + 'mm,' + o.y + 'mm)">';
+    h += cells[i] ? cells[i].html.replace('{Q}', 'pq' + i) : '<div></div>';
+  }
+  $('printArea').innerHTML = h + '</div></div>';
+  for (i = 0; i < cells.length; i++) if (cells[i]) qrInto('pq' + i, cells[i].url);
+  setTimeout(function () { window.print(); }, 400);
+}
 function printCards(list) {
   list = list || selectedFams();
-  var h = '', i;
-  for (i = 0; i < list.length; i++) {
-    if (i % 8 === 0) h += (i ? '</div>' : '') + '<div class="sheet">';
-    h += cardHtml(list[i], 'q' + i);
-  }
-  $('printArea').innerHTML = h + '</div>';
-  for (i = 0; i < list.length; i++) drawQr('q' + i, list[i]);
-  setTimeout(function () { window.print(); }, 400);
+  var items = [];
+  for (var i = 0; i < list.length; i++) items.push({ html: cardHtml(list[i], '{Q}'), url: cardUrl(list[i]) });
+  printLayout(items);
 }
 function printOne(fid) { closeModal(); for (var i = 0; i < FAMS.families.length; i++) if (FAMS.families[i].id === fid) printCards([FAMS.families[i]]); }
 
@@ -963,23 +999,23 @@ function bulkStaff() {
 }
 function staffCardHtml(s, qid) {
   return '<div class="reg-card"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(s.code) + '</div></div><div>' +
-    '<h4>強化指定事業システム スタッフ用 登録カード</h4><div class="nm">' + esc(s.name) + ' さん</div><ol>' +
-    '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは、Safariの共有ボタンから「ホーム画面に追加」して、ホーム画面の「ICGRスタッフ」から開く</li><li>「登録カードのQRを読む」でもう一度このQRを読むか、左のコードを入れて登録する</li></ol>' +
-    '<div class="note">このカードは本人だけが使ってください。なくしたときは管理者へ。</div></div></div>';
+    '<h4>強化指定事業システム（スタッフ用）</h4><div class="nm">' + esc(s.name) + ' さん</div><ol>' +
+    '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは「ホーム画面に追加」して、ホーム画面の「ICGRスタッフ」から開く</li><li>「登録カードのQRを読む」で読むか、左のコードを入れる</li></ol>' +
+    '<div class="note">本人だけが使ってください。なくしたときは管理者へ。岩手県中学生ソフトテニス連盟</div></div></div>';
 }
+function staffUrl(s) { return PORTAL_BASE + 'staff.html?code=' + String(s.code).replace(/-/g, ''); }
 function printStaffCards() {
   var list = [], i;
   for (i = 0; i < STAFF.length; i++) if (!STAFF[i].devices && STAFF[i].status !== '停止') list.push(STAFF[i]);
-  var h = '';
-  for (i = 0; i < list.length; i++) {
-    if (i % 8 === 0) h += (i ? '</div>' : '') + '<div class="sheet">';
-    h += staffCardHtml(list[i], 'sq' + i);
-  }
-  $('printArea').innerHTML = h + '</div>';
-  for (i = 0; i < list.length; i++) {
-    if (typeof QRCode !== 'undefined') new QRCode($('sq' + i), { text: PORTAL_BASE + 'staff.html?code=' + String(list[i].code).replace(/-/g, ''), width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
-  }
-  setTimeout(function () { window.print(); }, 400);
+  openModal('スタッフの登録カードを印刷', '<p>未登録の' + list.length + '人分を、名刺サイズ10面のカード用紙（エーワン 51003）に印刷します。</p>' + printOptsHtml(), [
+    { label: 'やめる' },
+    { label: '印刷する', cls: 'btn-primary', fn: function () {
+      savePrintOpts(); closeModal();
+      var items = [];
+      for (var j = 0; j < list.length; j++) items.push({ html: staffCardHtml(list[j], '{Q}'), url: staffUrl(list[j]) });
+      printLayout(items);
+    } }
+  ]);
 }
 function reissueStaff(id) {
   api('adminIssueCode', { staffId: id }).then(function (r) { closeModal(); toast('新しいコード：' + r.code); showStaff(); }).catch(function (e) { modalError(e.message); });
