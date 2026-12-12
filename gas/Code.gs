@@ -249,6 +249,7 @@ function route(req) {
   if (act === 'adminIssueCode') return adminIssueCode(u, d);
   if (act === 'adminListStaff') return adminListStaff();
   if (act === 'adminSaveStaff') return adminSaveStaff(u, d);
+  if (act === 'adminBulkStaff') return adminBulkStaff(u, d);
   if (act === 'adminSaveTag') return adminSaveTag(u, d);
   if (act === 'adminAssignTag') return adminAssignTag(u, d);
   if (act === 'adminSaveTemplate') return adminSaveTemplate(u, d);
@@ -1311,6 +1312,25 @@ function adminSaveStaff(u, d) {
   appendRow('スタッフ', f);
   log_(u.staff['氏名'], 'スタッフの追加', id, name);
   return { id: id };
+}
+
+// 氏名を１行に１人ずつ受け取り、権限「スタッフ」でまとめて追加する。同じ氏名がすでにいれば追加しない
+function adminBulkStaff(u, d) {
+  var names = d.names || [];
+  if (typeof names === 'string') names = names.split(/\r?\n/);
+  var have = {}, rows = readTable('スタッフ'), i;
+  for (i = 0; i < rows.length; i++) have[String(rows[i]['氏名']).replace(/\s/g, '')] = true;
+  var added = [], skipped = [];
+  for (i = 0; i < names.length; i++) {
+    var name = String(names[i] || '').replace(/^[\s　]+|[\s　]+$/g, '');
+    if (!name) continue;
+    var k = name.replace(/\s/g, '');
+    if (have[k]) { skipped.push(name); continue; }
+    if (added.length >= 50) fail('一度に追加できるのは50人までです。');
+    have[k] = true;
+    added.push(adminSaveStaff(u, { name: name, role: 'スタッフ' }).id);
+  }
+  return { added: added.length, skipped: skipped };
 }
 
 function adminCount_() {

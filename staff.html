@@ -912,7 +912,7 @@ function printOne(fid) { closeModal(); for (var i = 0; i < FAMS.families.length;
 var STAFF = null;
 function showStaff() {
   CURRENT = 'a-staff';
-  setChrome('スタッフ', { back: true, tab: 'more', dock: '<button class="btn btn-primary btn-block" onclick="editStaff(null)">スタッフを追加</button>' });
+  setChrome('スタッフ', { back: true, tab: 'more', dock: '<div class="btn-row"><button class="btn btn-ghost" onclick="editStaff(null)">１人追加</button><button class="btn btn-primary" onclick="bulkStaff()">まとめて追加</button></div>' });
   loading();
   api('adminListStaff').then(function (r) {
     if (CURRENT !== 'a-staff') return;
@@ -923,7 +923,10 @@ function showStaff() {
       h += '<button class="row" onclick="editStaff(' + i + ')"><span class="row-title">' + esc(s.name) + '</span><span class="row-meta">' + esc(s.role) +
         (s.status === '停止' ? '<span class="chip chip-gray">停止</span>' : (s.devices ? '<span class="chip chip-ok">登録済み（' + s.devices + '台）</span>' : '<span class="chip chip-warn">未登録</span>')) + '</span></button>';
     }
-    view(h + '</div><p class="hint">スタッフの名前は、保護者の画面には出ません（「' + esc(ME.sender) + '」と出ます）。</p>');
+    var notYet = 0;
+    for (var k = 0; k < STAFF.length; k++) if (!STAFF[k].devices && STAFF[k].status !== '停止') notYet++;
+    view('<button class="btn btn-ghost btn-block" style="margin-bottom:12px" onclick="printStaffCards()"' + (notYet ? '' : ' disabled') + '>未登録の' + notYet + '人の登録カードを印刷</button>' +
+      h + '</div><p class="hint">スタッフの名前は、保護者の画面には出ません（「' + esc(ME.sender) + '」と出ます）。</p>');
   }).catch(failView);
 }
 function editStaff(i) {
@@ -942,6 +945,41 @@ function editStaff(i) {
         .then(function () { closeModal(); toast('保存しました'); showStaff(); }).catch(function (e) { busy(b, false); modalError(e.message); });
     } }
   ]);
+}
+function bulkStaff() {
+  openModal('スタッフをまとめて追加', '<label class="lbl" for="bulkNames">氏名（１行に１人）</label><textarea id="bulkNames" style="min-height:220px" placeholder="岩手 太郎\n盛岡 花子"></textarea>' +
+    '<p class="hint">名簿から氏名の列をコピーして貼り付けられます。権限はすべて「スタッフ」になります。すでにいる氏名は追加しません。</p>', [
+    { label: 'やめる' },
+    { label: '追加する', cls: 'btn-primary', fn: function (b) {
+      var names = $('bulkNames').value.split(/\r?\n/);
+      busy(b, true, '追加しています…');
+      api('adminBulkStaff', { names: names }).then(function (r) {
+        closeModal();
+        toast(r.added + '人を追加しました' + (r.skipped.length ? '（' + r.skipped.length + '人はすでにいます）' : ''));
+        showStaff();
+      }).catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
+}
+function staffCardHtml(s, qid) {
+  return '<div class="reg-card"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(s.code) + '</div></div><div>' +
+    '<h4>強化指定事業システム スタッフ用 登録カード</h4><div class="nm">' + esc(s.name) + ' さん</div><ol>' +
+    '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは、Safariの共有ボタンから「ホーム画面に追加」して、ホーム画面の「ICGRスタッフ」から開く</li><li>「登録カードのQRを読む」でもう一度このQRを読むか、左のコードを入れて登録する</li></ol>' +
+    '<div class="note">このカードは本人だけが使ってください。なくしたときは管理者へ。</div></div></div>';
+}
+function printStaffCards() {
+  var list = [], i;
+  for (i = 0; i < STAFF.length; i++) if (!STAFF[i].devices && STAFF[i].status !== '停止') list.push(STAFF[i]);
+  var h = '';
+  for (i = 0; i < list.length; i++) {
+    if (i % 8 === 0) h += (i ? '</div>' : '') + '<div class="sheet">';
+    h += staffCardHtml(list[i], 'sq' + i);
+  }
+  $('printArea').innerHTML = h + '</div>';
+  for (i = 0; i < list.length; i++) {
+    if (typeof QRCode !== 'undefined') new QRCode($('sq' + i), { text: PORTAL_BASE + 'staff.html?code=' + String(list[i].code).replace(/-/g, ''), width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+  }
+  setTimeout(function () { window.print(); }, 400);
 }
 function reissueStaff(id) {
   api('adminIssueCode', { staffId: id }).then(function (r) { closeModal(); toast('新しいコード：' + r.code); showStaff(); }).catch(function (e) { modalError(e.message); });
@@ -1050,11 +1088,18 @@ function showRegister() {
   $('who').textContent = '';
   var pc = store('icgr_staff_pending');
   if (pc) { store('icgr_staff_pending', null); checkStaffCode(pc); return; }
-  var h = '<div class="card"><p class="big-q">登録コードを入れてください</p><p class="muted">管理者から受け取った８文字のコードです。</p>' +
+  var h = '<div class="card"><p class="big-q">登録コードを入れてください</p><p class="muted">登録カード（または管理者から受け取った連絡）にある８文字のコードです。</p>' +
     '<input type="text" id="codeIn" class="code-input" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH" maxlength="9" oninput="this.value=codeFormat(this.value)">' +
-    '<button class="btn btn-primary btn-block" style="margin-top:12px" id="codeBtn" onclick="checkStaffCode($(\'codeIn\').value)">次へ</button><div class="err" id="regErr"></div></div>';
+    '<button class="btn btn-primary btn-block" style="margin-top:12px" id="codeBtn" onclick="checkStaffCode($(\'codeIn\').value)">次へ</button>' +
+    '<button class="btn btn-ghost btn-block" style="margin-top:10px" id="scanBtn" onclick="staffScan()">登録カードのQRを読む</button>' +
+    '<div id="scanArea" hidden style="margin-top:12px"><video class="scan" id="scanVideo" muted></video><button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="stopScan();showRegister()">読むのをやめる</button></div>' +
+    '<div class="err" id="regErr"></div></div>';
   if (isIOS() && !isStandalone()) h += '<div class="card"><p><b>iPhoneで通知を受けるとき</b></p><p class="small">先に、Safariの共有ボタンから「ホーム画面に追加」をして、ホーム画面の「ICGRスタッフ」から開いてください。</p></div>';
   view(h);
+}
+function staffScan() {
+  $('scanArea').hidden = false; $('scanBtn').hidden = true;
+  startScan($('scanVideo'), function (code) { checkStaffCode(code); }, function (msg) { $('scanArea').hidden = true; $('scanBtn').hidden = false; $('regErr').textContent = msg; });
 }
 function checkStaffCode(code) {
   REG.code = code;
