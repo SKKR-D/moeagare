@@ -1435,6 +1435,7 @@ function sendFeedback(u, d) {
   var checked = [].concat(d.checked || []).map(function (x) { return String(x).slice(0, 60); });
   var text = String(d.text || '').trim().slice(0, 3000);
   if (!checked.length && !text) fail('確認できたことに印を付けるか、気づいたことを書いてください。');
+  if (nowStr() >= '2026/12/20 17:00:00') fail('気づいたことの受け付けは、12月20日（日）17:00で終わりました。');
   ensureSheet_('意見');
   appendRow('意見', { '日時': nowStr(), 'スタッフID': u.id, '氏名': u.staff['氏名'], '端末': String(d.device || u.device['端末の名前'] || '').slice(0, 80),
     '開き方': String(d.openMode || '').slice(0, 20), '確認できたこと': checked.join('|'), '気づいたこと': text });

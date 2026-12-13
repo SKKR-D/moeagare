@@ -195,7 +195,7 @@ function render() {
   if (h === '#events') return showEvents();
   if (h === '#more') return showMore();
   if (h === '#settings') return showSettings();
-  if (h === '#feedback') return showFeedback();
+  if (h === '#feedback' && feedbackOpen()) return showFeedback();
   if (ME && ME.admin) {
     if (h === '#a-fam') return showFamilies();
     if (h === '#a-cards') return showCards();
@@ -737,7 +737,7 @@ function showMore() {
   setChrome('その他', { tab: 'more' });
   var h = '<div class="list"><button class="row" onclick="go(\'#events\')"><span class="row-title">大会</span></button>' +
     '<button class="row" onclick="go(\'#settings\')"><span class="row-title">設定（通知・この端末）</span></button>' +
-    '<button class="row" onclick="go(\'#feedback\')"><span class="row-title">気づいたことを送る</span><span class="row-meta">動作確認の感想・分かりにくかったところ</span></button></div>';
+    (feedbackOpen() ? '<button class="row" onclick="go(\'#feedback\')"><span class="row-title">気づいたことを送る</span><span class="row-meta">動作確認の感想・分かりにくかったところ（12月20日（日）17:00まで）</span></button>' : '') + '</div>';
   if (ME.admin) {
     h += '<h3>管理</h3><div class="list">' +
       '<button class="row" onclick="go(\'#a-fam\')"><span class="row-title">家庭</span><span class="row-meta">追加・登録コード・タグ・停止</span></button>' +
@@ -1003,7 +1003,7 @@ function bulkStaff() {
 }
 function staffCardHtml(s, qid) {
   return '<div class="reg-card"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(s.code) + '</div></div><div>' +
-    '<h4>強化指定事業システム（スタッフ用）</h4><div class="nm">' + esc(s.name) + ' さん</div><ol>' +
+    '<h4>強化指定事業システム（スタッフ用）</h4><div class="nm">' + esc(s.name) + ' 先生</div><ol>' +
     '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは「ホーム画面に追加」して、ホーム画面の「ICGRスタッフ」から開く</li><li>「登録カードのQRを読む」で読むか、左のコードを入れる</li></ol>' +
     '<div class="note">本人だけが使ってください。なくしたときは管理者へ。岩手県中学生ソフトテニス連盟</div></div></div>';
 }
@@ -1104,13 +1104,16 @@ function editTpl(i) {
 }
 
 /* ===== 気づいたことを送る（動作確認） ===== */
+// 気づいたことを送れるのは 12月20日（日）17:00 まで
+var FB_UNTIL = new Date(2026, 11, 20, 17, 0, 0).getTime();
+function feedbackOpen() { return new Date().getTime() < FB_UNTIL; }
 var FB_ITEMS = ['スタッフ用・保護者用の両方に登録できた', '両方で「通知のテスト」が届いた', '送った連絡が、保護者用に通知で届いた',
   '「確認しました」が、配信状況に「確認 １／１」と出た', '保護者用の返信と「スタッフに連絡する」が、受信に届いた', 'スタッフの返信が保護者用に届き、送り手が「中学連役員」と出た'];
 function showFeedback() {
   CURRENT = 'feedback';
   setChrome('気づいたことを送る', { back: true, tab: 'more' });
   var saved = storeJson('icgr_staff_fb') || { checked: [], text: '' };
-  var h = '<div class="card"><p class="muted small" style="margin-top:0">動作確認で確かめられたことに印を付け、気づいたことを書いて送ってください。何回送ってもかまいません。</p>' +
+  var h = '<div class="card"><p class="muted small" style="margin-top:0">動作確認で確かめられたことに印を付け、気づいたことを書いて送ってください。何回送ってもかまいません。12月20日（日）17:00まで送れます。</p>' +
     '<label class="lbl" style="margin-top:0">確認できたこと</label>';
   for (var i = 0; i < FB_ITEMS.length; i++) {
     h += '<label class="check"><input type="checkbox" class="fbChk" value="' + esc(FB_ITEMS[i]) + '"' + (saved.checked.indexOf(FB_ITEMS[i]) >= 0 ? ' checked' : '') + ' onchange="keepFb()">' + esc(FB_ITEMS[i]) + '</label>';
