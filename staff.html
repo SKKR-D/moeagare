@@ -41,17 +41,17 @@ table.log td { border-top: 1px solid var(--line); padding: 8px; vertical-align: 
   .sheet:last-child { page-break-after: auto; }
 }
 .sheet-in { display: grid; grid-template-columns: 91mm 91mm; grid-template-rows: repeat(5, 55mm); }
-.reg-card { box-sizing: border-box; width: 91mm; height: 55mm; padding: 4mm 4mm 3mm; display: flex; gap: 3mm; font-size: 7.5pt; line-height: 1.4; color: #000; overflow: hidden; background: #fff; }
+.reg-card { box-sizing: border-box; width: 91mm; height: 55mm; padding: 2.2mm; color: #000; overflow: hidden; background: #fff; }
 .guide .reg-card { outline: 0.2mm solid #999; outline-offset: -0.1mm; }
-.reg-card .qr { flex: none; width: 26mm; }
-.reg-card .qr img, .reg-card .qr canvas { width: 26mm !important; height: 26mm !important; }
-.reg-card .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10pt; font-weight: 700; letter-spacing: 0.5px; text-align: center; margin-top: 1mm; }
-.reg-card .org { font-size: 6.5pt; text-align: center; margin-top: 1mm; }
-.reg-card h4 { margin: 0 0 0.8mm; font-size: 8pt; }
-.reg-card .nm { font-size: 10.5pt; font-weight: 700; margin-bottom: 1mm; line-height: 1.3; }
-.reg-card ol { margin: 0; padding-left: 3.8mm; }
-.reg-card li { margin: 0.3mm 0; }
-.reg-card .note { font-size: 6.5pt; margin-top: 1mm; }
+.reg-card .in { box-sizing: border-box; height: 100%; border: 0.9mm solid #2b6b57; border-radius: 3mm; padding: 2mm 2.5mm 1.6mm; display: flex; gap: 2.5mm; font-size: 7.2pt; line-height: 1.38; }
+.reg-card.staff .in { border-color: #1f5143; }
+.reg-card.parent .in { border-color: #b4541d; }
+.reg-card .qr { flex: none; width: 24mm; } .reg-card .qr img, .reg-card .qr canvas { width: 24mm !important; height: 24mm !important; }
+.reg-card .code { font-family: monospace; font-size: 9.5pt; font-weight: 700; letter-spacing: 0.4px; text-align: center; margin-top: 1mm; }
+.reg-card h4 { margin: 0 0 0.6mm; font-size: 7.6pt; color: #fff; background: #2b6b57; border-radius: 1.2mm; padding: 0.3mm 1.6mm; display: inline-block; }
+.reg-card.staff h4 { background: #1f5143; } .reg-card.parent h4 { background: #b4541d; }
+.reg-card .nm { font-size: 10.5pt; font-weight: 700; margin-bottom: 0.8mm; line-height: 1.3; }
+.reg-card .in > div:last-child { display: flex; flex-direction: column; flex: 1; min-width: 0; align-items: flex-start; } .reg-card ol { margin: 0; padding-left: 3.6mm; } .reg-card li { margin: 0.2mm 0; } .reg-card .note { font-size: 6.3pt; margin-top: auto; padding-top: 0.8mm; border-top: 0.2mm solid #b9c9b1; width: 100%; }
 .preview-cards .reg-card { border: 1px solid var(--line); border-radius: 4px; margin: 0 auto; }
 .print-opts .row2 { display: flex; gap: 10px; }
 .print-opts .row2 > div { flex: 1; }
@@ -898,10 +898,10 @@ function selAll(on) { for (var i = 0; i < FAMS.families.length; i++) if (FAMS.fa
 function selectedFams() { var a = []; for (var i = 0; i < FAMS.families.length; i++) if (CARD_SEL[FAMS.families[i].id] && FAMS.families[i].status !== '停止') a.push(FAMS.families[i]); return a; }
 function cardUrl(f) { return PORTAL_BASE + 'index.html?code=' + String(f.code).replace(/-/g, ''); }
 function cardHtml(f, qid) {
-  return '<div class="reg-card"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(f.code) + '</div></div><div>' +
+  return '<div class="reg-card parent"><div class="in"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(f.code) + '</div></div><div>' +
     '<h4>強化指定事業システム 登録カード</h4><div class="nm">' + esc(f.name) + ' さんの保護者用</div><ol>' +
     '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは、画面の案内にそって「ホーム画面に追加」してから開く</li><li>画面にしたがって登録する</li></ol>' +
-    '<div class="note">ほかの人に見せたり渡したりしないでください。なくしたときはスタッフへ。岩手県中学生ソフトテニス連盟</div></div></div>';
+    '<div class="note">ほかの人に見せたり渡したりしないでください。なくしたときはスタッフへ。岩手県中学生ソフトテニス連盟</div></div></div></div>';
 }
 function drawQr(id, f) { qrInto(id, cardUrl(f)); }
 function qrInto(id, url) { if (typeof QRCode !== 'undefined') new QRCode($(id), { text: url, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); }
@@ -1002,10 +1002,10 @@ function bulkStaff() {
   ]);
 }
 function staffCardHtml(s, qid) {
-  return '<div class="reg-card"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(s.code) + '</div></div><div>' +
+  return '<div class="reg-card staff"><div class="in"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(s.code) + '</div></div><div>' +
     '<h4>強化指定事業システム（スタッフ用）</h4><div class="nm">' + esc(s.name) + ' 先生</div><ol>' +
     '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは「ホーム画面に追加」して、ホーム画面の「ICGRスタッフ」から開く</li><li>「登録カードのQRを読む」で読むか、左のコードを入れる</li></ol>' +
-    '<div class="note">本人だけが使ってください。なくしたときは管理者へ。岩手県中学生ソフトテニス連盟</div></div></div>';
+    '<div class="note">本人だけが使ってください。パソコンでも同じコードで登録できます。岩手県中学生ソフトテニス連盟</div></div></div></div>';
 }
 function staffUrl(s) { return PORTAL_BASE + 'staff.html?code=' + String(s.code).replace(/-/g, ''); }
 function printStaffCards() {
