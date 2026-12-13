@@ -35,7 +35,8 @@ var SHEETS = {
   '写真': ['写真ID', '大会ID', 'ファイルID', '縮小版ファイルID', '登録者', '登録日時', '表示'],
   '定型文': ['定型文ID', '題名', '件名', '本文', '並び順'],
   '同意文': ['版', '要点', '本文', '開始日'],
-  'ログ': ['日時', '利用者', '処理', '対象', '内容']
+  'ログ': ['日時', '利用者', '処理', '対象', '内容'],
+  '意見': ['日時', 'スタッフID', '氏名', '端末', '開き方', '確認できたこと', '気づいたこと']
 };
 
 // 設定シートの初期値（値はシートで書き換えられる）
@@ -226,6 +227,7 @@ function route(req) {
 
   // スタッフ
   if (act === 'home') return staffHome(u);
+  if (act === 'sendFeedback') return sendFeedback(u, d);
   if (act === 'composeInfo') return composeInfo(u);
   if (act === 'listTemplates') return { templates: templates() };
   if (act === 'saveDraft') return saveDraft(u, d);
@@ -255,6 +257,7 @@ function route(req) {
   if (act === 'adminSaveTemplate') return adminSaveTemplate(u, d);
   if (act === 'adminSaveEvent') return adminSaveEvent(u, d);
   if (act === 'adminLog') return adminLog();
+  if (act === 'adminFeedback') return adminFeedback();
   fail('この操作はまだ使えません。画面を開き直してください。');
 }
 
@@ -1425,6 +1428,38 @@ function adminSaveEvent(u, d) {
   appendRow('大会', f);
   log_(u.staff['氏名'], '大会の追加', id, name);
   return { id: id };
+}
+
+// 動作確認で気づいたこと（スタッフが画面から送る）
+function sendFeedback(u, d) {
+  var checked = [].concat(d.checked || []).map(function (x) { return String(x).slice(0, 60); });
+  var text = String(d.text || '').trim().slice(0, 3000);
+  if (!checked.length && !text) fail('確認できたことに印を付けるか、気づいたことを書いてください。');
+  ensureSheet_('意見');
+  appendRow('意見', { '日時': nowStr(), 'スタッフID': u.id, '氏名': u.staff['氏名'], '端末': String(d.device || u.device['端末の名前'] || '').slice(0, 80),
+    '開き方': String(d.openMode || '').slice(0, 20), '確認できたこと': checked.join('|'), '気づいたこと': text });
+  log_(u.staff['氏名'], '気づいたことの送信', u.id, text.slice(0, 40));
+  return { ok: true };
+}
+
+function adminFeedback() {
+  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName('意見')) return { items: [] };
+  var rows = readTable('意見'), list = [];
+  for (var i = rows.length - 1; i >= 0; i--) {
+    list.push({ at: rows[i]['日時'], name: rows[i]['氏名'], device: rows[i]['端末'], mode: rows[i]['開き方'], checked: String(rows[i]['確認できたこと'] || '').split('|').filter(function (x) { return !!x; }), text: rows[i]['気づいたこと'] });
+  }
+  return { items: list };
+}
+
+// シートがなければ作る（setup を実行し直さなくても使えるように）
+function ensureSheet_(name) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss.getSheetByName(name)) return;
+  var head = SHEETS[name];
+  var sh = ss.insertSheet(name);
+  sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat('@');
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+  sh.setFrozenRows(1);
 }
 
 function adminLog() {

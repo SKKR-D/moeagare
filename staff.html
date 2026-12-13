@@ -195,6 +195,7 @@ function render() {
   if (h === '#events') return showEvents();
   if (h === '#more') return showMore();
   if (h === '#settings') return showSettings();
+  if (h === '#feedback') return showFeedback();
   if (ME && ME.admin) {
     if (h === '#a-fam') return showFamilies();
     if (h === '#a-cards') return showCards();
@@ -202,6 +203,7 @@ function render() {
     if (h === '#a-tags') return showTags();
     if (h === '#a-tpl') return showTemplates();
     if (h === '#a-log') return showLog();
+    if (h === '#a-fb') return showFeedbackList();
   }
   return showHome();
 }
@@ -734,7 +736,8 @@ function showMore() {
   CURRENT = 'more';
   setChrome('その他', { tab: 'more' });
   var h = '<div class="list"><button class="row" onclick="go(\'#events\')"><span class="row-title">大会</span></button>' +
-    '<button class="row" onclick="go(\'#settings\')"><span class="row-title">設定（通知・この端末）</span></button></div>';
+    '<button class="row" onclick="go(\'#settings\')"><span class="row-title">設定（通知・この端末）</span></button>' +
+    '<button class="row" onclick="go(\'#feedback\')"><span class="row-title">気づいたことを送る</span><span class="row-meta">動作確認の感想・分かりにくかったところ</span></button></div>';
   if (ME.admin) {
     h += '<h3>管理</h3><div class="list">' +
       '<button class="row" onclick="go(\'#a-fam\')"><span class="row-title">家庭</span><span class="row-meta">追加・登録コード・タグ・停止</span></button>' +
@@ -742,6 +745,7 @@ function showMore() {
       '<button class="row" onclick="go(\'#a-tags\')"><span class="row-title">タグ</span><span class="row-meta">男子・女子・A・B など</span></button>' +
       '<button class="row" onclick="go(\'#a-tpl\')"><span class="row-title">定型文</span></button>' +
       '<button class="row" onclick="go(\'#a-staff\')"><span class="row-title">スタッフ</span></button>' +
+      '<button class="row" onclick="go(\'#a-fb\')"><span class="row-title">届いた「気づいたこと」</span></button>' +
       '<button class="row" onclick="go(\'#a-log\')"><span class="row-title">操作の記録</span></button></div>';
   }
   h += '<p class="hint center" style="margin-top:20px">' + esc(ME.systemName || '強化指定事業システム') + '</p>';
@@ -1097,6 +1101,55 @@ function editTpl(i) {
     '<label class="lbl" for="pTitle">件名</label><input type="text" id="pTitle" value="' + esc(t.title) + '">' +
     '<label class="lbl" for="pBody">本文</label><textarea id="pBody">' + esc(t.body) + '</textarea>' +
     '<label class="lbl" for="pOrder">並び順</label><input type="text" id="pOrder" inputmode="numeric" value="' + esc(t.order) + '">', btns);
+}
+
+/* ===== 気づいたことを送る（動作確認） ===== */
+var FB_ITEMS = ['スタッフ用・保護者用の両方に登録できた', '両方で「通知のテスト」が届いた', '送った連絡が、保護者用に通知で届いた',
+  '「確認しました」が、配信状況に「確認 １／１」と出た', '保護者用の返信と「スタッフに連絡する」が、受信に届いた', 'スタッフの返信が保護者用に届き、送り手が「中学連役員」と出た'];
+function showFeedback() {
+  CURRENT = 'feedback';
+  setChrome('気づいたことを送る', { back: true, tab: 'more' });
+  var saved = storeJson('icgr_staff_fb') || { checked: [], text: '' };
+  var h = '<div class="card"><p class="muted small" style="margin-top:0">動作確認で確かめられたことに印を付け、気づいたことを書いて送ってください。何回送ってもかまいません。</p>' +
+    '<label class="lbl" style="margin-top:0">確認できたこと</label>';
+  for (var i = 0; i < FB_ITEMS.length; i++) {
+    h += '<label class="check"><input type="checkbox" class="fbChk" value="' + esc(FB_ITEMS[i]) + '"' + (saved.checked.indexOf(FB_ITEMS[i]) >= 0 ? ' checked' : '') + ' onchange="keepFb()">' + esc(FB_ITEMS[i]) + '</label>';
+  }
+  h += '<label class="lbl" for="fbText">気づいたこと</label><textarea id="fbText" style="min-height:180px" placeholder="分かりにくい言葉、見つけにくいボタン、通知が届くまでの時間など" oninput="keepFb()">' + esc(saved.text) + '</textarea>' +
+    '<p class="hint">使っている端末（' + esc(deviceLabel()) + '・' + (isStandalone() ? 'ホーム画面から' : 'ブラウザで') + '）も一緒に送ります。</p></div>';
+  view(h);
+  setDock('<button class="btn btn-primary btn-block" id="fbBtn" onclick="sendFb()">送る</button>');
+}
+function fbValues() {
+  var boxes = document.querySelectorAll('.fbChk'), checked = [];
+  for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) checked.push(boxes[i].value);
+  return { checked: checked, text: $('fbText').value };
+}
+function keepFb() { storeJson('icgr_staff_fb', fbValues()); }
+function sendFb() {
+  var v = fbValues();
+  if (!v.checked.length && !v.text.trim()) { toast('印を付けるか、気づいたことを書いてください', true); return; }
+  var b = $('fbBtn'); busy(b, true);
+  api('sendFeedback', { checked: v.checked, text: v.text, device: deviceLabel() + '／' + navigator.userAgent.slice(0, 60), openMode: isStandalone() ? 'ホーム画面' : 'ブラウザ' })
+    .then(function () { store('icgr_staff_fb', null); toast('送りました。ありがとうございました'); go('#more'); })
+    .catch(function (e) { busy(b, false); toast(e.message, true); });
+}
+function showFeedbackList() {
+  CURRENT = 'a-fb';
+  setChrome('届いた「気づいたこと」', { back: true, tab: 'more' });
+  loading();
+  api('adminFeedback').then(function (r) {
+    if (CURRENT !== 'a-fb') return;
+    if (!r.items.length) { view('<div class="card empty">まだ届いていません。</div>'); return; }
+    var h = '<p class="muted small">' + r.items.length + '件（新しい順）。スプレッドシートの「意見」シートにも入っています。</p>';
+    for (var i = 0; i < r.items.length; i++) {
+      var it = r.items[i];
+      h += '<div class="card"><div class="row-meta" style="margin-top:0"><b style="color:var(--text)">' + esc(it.name) + '</b>　' + esc(fmtTime(it.at)) + '　' + esc(String(it.device).split('／')[0]) + '・' + esc(it.mode) + '</div>' +
+        (it.checked.length ? '<p class="small" style="margin:6px 0">確認できた：' + it.checked.length + '／' + FB_ITEMS.length + '</p>' : '') +
+        (it.text ? '<div class="body-text">' + esc(it.text) + '</div>' : '') + '</div>';
+    }
+    view(h);
+  }).catch(failView);
 }
 
 /* ===== A6 操作の記録 ===== */
