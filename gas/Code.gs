@@ -670,7 +670,7 @@ function threadPosts(msgId, fid, viewer) {
     if (viewer === 'staff' && mine && !p['スタッフ既読日時']) updateRow('やりとり', p._row, { 'スタッフ既読日時': now });
     var label;
     if (viewer === 'family') label = mine ? 'あなた' : sender;
-    else label = mine ? '保護者' : sender + '（' + (staffNames[p['書いた人のID']] || '') + '）';
+    else label = mine ? '保護者' : (staffNames[p['書いた人のID']] ? sender + '（' + staffNames[p['書いた人のID']] + '）' : sender);
     list.push({ id: p['書き込みID'], from: mine ? '家庭' : 'スタッフ', label: label, body: p['本文'], at: p['日時'] });
   }
   return list;
@@ -976,7 +976,8 @@ function getDelivery(u, d) {
     return ka - kb;
   });
   var doc = m['資料ID'] ? findBy('資料', '資料ID', m['資料ID']) : null;
-  return { id: m['連絡ID'], title: m['件名'], body: m['本文'], at: m['送信日時'], scheduleAt: m['送信予定日時'], state: m['状態'],
+  var by = m['送信者ID'] ? (nameMap('スタッフ', 'スタッフID', '氏名')[m['送信者ID']] || '') : '';
+  return { id: m['連絡ID'], by: by, title: m['件名'], body: m['本文'], at: m['送信日時'], scheduleAt: m['送信予定日時'], state: m['状態'],
     corrected: m['訂正日時'], confirm: needConfirm, urgent: m['至急'] === '1', target: describeTarget(m['対象種別'], m['対象']),
     docTitle: doc ? doc['題名'] : '', docId: m['資料ID'], targetType: m['対象種別'] || '全家庭', targetIds: splitList(m['対象']), rows: rows };
 }
@@ -1036,7 +1037,8 @@ function listInbox(u) {
     threads.push({
       id: m['連絡ID'], familyId: dl['家庭ID'], name: (f['選手名'] || '') + ' 保護者', title: m['件名'], fromFamily: fromFamily,
       lastBody: excerpt(lp ? lp['本文'] : m['本文'], 40), lastAt: lp ? lp['日時'] : m['送信日時'],
-      lastFrom: lp ? lp['書いた人の種別'] : '家庭', status: dl['対応状況'] || '未対応',
+      lastFrom: lp ? lp['書いた人の種別'] : '家庭', lastBy: lp && lp['書いた人の種別'] === 'スタッフ' ? (names[lp['書いた人のID']] || '') : '',
+      status: dl['対応状況'] || '未対応',
       by: names[dl['対応者ID']] || '', doneAt: dl['対応日時']
     });
   }
@@ -1058,7 +1060,8 @@ function getThread(u, d) {
   var names = nameMap('スタッフ', 'スタッフID', '氏名');
   return {
     id: m['連絡ID'], familyId: d.familyId, name: (f['選手名'] || '') + ' 保護者', fromFamily: m['起票'] === '家庭',
-    title: m['件名'], body: m['本文'], at: m['送信日時'], status: dl['対応状況'] || '未対応', by: names[dl['対応者ID']] || '',
+    title: m['件名'], body: m['本文'], at: m['送信日時'], sentBy: m['起票'] === 'スタッフ' ? (names[m['送信者ID']] || '') : '',
+    status: dl['対応状況'] || '未対応', by: names[dl['対応者ID']] || '',
     posts: threadPosts(m['連絡ID'], d.familyId, 'staff')
   };
 }

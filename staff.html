@@ -234,7 +234,7 @@ function threadRows(list) {
     h += '<button class="row' + (t.status === '未対応' ? ' unread' : '') + '" onclick="go(\'#t=' + esc(t.id) + ':' + esc(t.familyId) + '\')">' +
       '<span class="row-title">' + esc(t.name) + '</span>' +
       '<span class="row-meta" style="margin-top:0">' + (t.fromFamily ? '保護者からの連絡' : '返信：' + esc(t.title)) + '</span>' +
-      '<span class="row-meta">' + esc(t.lastBody) + '</span>' +
+      '<span class="row-meta">' + (t.lastFrom === 'スタッフ' && t.lastBy ? esc(t.lastBy) + '：' : '') + esc(t.lastBody) + '</span>' +
       '<span class="row-meta">' + esc(fmtTime(t.lastAt)) + (t.status === '未対応' ? '<span class="chip chip-warn">未対応</span>' : '<span class="chip chip-ok">対応済み' + (t.by ? '（' + esc(t.by) + '）' : '') + '</span>') + '</span></button>';
   }
   return h + '</div>';
@@ -246,7 +246,7 @@ function sentRows(list) {
     var num = s.confirm ? '確認 ' + s.confirmed + '／' + s.total : '見た ' + s.read + '／' + s.total;
     h += '<button class="row" onclick="go(\'#d=' + esc(s.id) + '\')"><span class="row-title">' + (s.urgent ? '<span class="chip chip-urgent">至急</span> ' : '') + esc(s.title) + '</span>' +
       '<span class="row-meta">' + esc(fmtTime(s.at)) + '　' + esc(s.target) + (s.state === '取り消し' ? '<span class="chip chip-gray">取り消し</span>' : '<span class="chip ' + ((s.confirm ? s.confirmed : s.read) < s.total ? 'chip-warn' : 'chip-ok') + '">' + num + '</span>') +
-      (s.corrected ? '<span class="chip chip-gray">訂正</span>' : '') + '</span></button>';
+      (s.corrected ? '<span class="chip chip-gray">訂正</span>' : '') + '</span>' + (s.by ? '<span class="row-meta" style="margin-top:0">送った人：' + esc(s.by) + '</span>' : '') + '</button>';
   }
   return h + '</div>';
 }
@@ -443,7 +443,7 @@ function sendSheet() {
     '<div class="kv"><b>送る時刻</b><span>' + (C.schedule ? esc(fmtLocal(C.scheduleAt)) + '（予約）' : '今すぐ') + '</span></div>' +
     (C.urgent ? '<div class="kv"><b>メール</b><span>' + targetMailCount() + '家庭にすぐ送る</span></div>' : '') +
     '<details><summary>本文を見る</summary><div class="body-text">' + esc(C.body) + '</div></details>' +
-    '<p class="hint">送信者は「' + esc(ME.sender) + '」と表示されます。</p>';
+    '<p class="hint">保護者には「' + esc(ME.sender) + '」と表示されます。スタッフには、送った人の名前が見えます。</p>';
   openModal('この内容で送りますか', h, [
     { label: '直す' },
     { label: C.schedule ? '予約する' : '送る', cls: 'btn-primary', fn: doSend }
@@ -479,7 +479,7 @@ function showSent() {
         h += '<div class="list">';
         for (var i = 0; i < r.scheduled.length; i++) {
           var s = r.scheduled[i];
-          h += '<button class="row" onclick="go(\'#new=' + esc(s.id) + '\')"><span class="row-title">' + esc(s.title) + '</span><span class="row-meta">' + esc(fmtTime(s.scheduleAt)) + 'に送る　' + esc(s.target) + '</span></button>';
+          h += '<button class="row" onclick="go(\'#new=' + esc(s.id) + '\')"><span class="row-title">' + esc(s.title) + '</span><span class="row-meta">' + esc(fmtTime(s.scheduleAt)) + 'に送る　' + esc(s.target) + (s.by ? '　' + esc(s.by) : '') + '</span></button>';
         }
         h += '</div><p class="hint">押すと、内容や時刻を直せます。予約をやめるときは、開いて「下書きに保存」を押してください。</p>';
       }
@@ -499,7 +499,8 @@ function showDelivery(id) {
     for (i = 0; i < total; i++) { if (d.rows[i].readAt) read++; if (d.rows[i].confirmedAt) conf++; }
     var h = '<div class="card">' + (d.urgent ? '<span class="chip chip-urgent">至急</span> ' : '') + '<h2 style="display:inline">' + esc(d.title) + '</h2>' +
       '<div class="row-meta" style="margin:6px 0 10px">' + esc(fmtTime(d.at)) + '　' + esc(d.target) + (d.corrected ? '<span class="chip chip-gray">訂正（' + esc(fmtTime(d.corrected)) + '）</span>' : '') +
-      (d.state === '取り消し' ? '<span class="chip chip-gray">取り消し</span>' : '') + '</div>';
+      (d.state === '取り消し' ? '<span class="chip chip-gray">取り消し</span>' : '') + '</div>' +
+      (d.by ? '<div class="row-meta" style="margin:-4px 0 10px">送った人：' + esc(d.by) + '</div>' : '');
     if (d.confirm) h += '<div>確認 <b>' + conf + '／' + total + '</b>家庭</div><div class="bar"><i style="width:' + (total ? Math.round(conf / total * 100) : 0) + '%"></i></div>';
     h += '<div>見た <b>' + read + '／' + total + '</b>家庭</div><div class="bar"><i style="width:' + (total ? Math.round(read / total * 100) : 0) + '%"></i></div>';
     h += '<details><summary>本文</summary><div class="body-text">' + esc(d.body) + (d.docTitle ? '\n\n資料：' + esc(d.docTitle) : '') + '</div></details></div>';
@@ -582,13 +583,13 @@ function showThread(id, fid) {
     h += t.fromFamily ? '<p class="muted small">保護者からの連絡</p>' : '<p class="muted small">連絡「' + esc(t.title) + '」への返信</p>';
     h += '<p>' + (t.status === '未対応' ? '<span class="chip chip-warn">未対応</span>' : '<span class="chip chip-ok">対応済み' + (t.by ? '（' + esc(t.by) + '）' : '') + '</span>') + '</p></div>';
     if (t.fromFamily) h += '<div class="post post-them"><div class="post-meta">保護者　' + esc(fmtTime(t.at)) + '</div><div class="body-text">' + linkify(t.body) + '</div></div>';
-    else h += '<details><summary>元の連絡</summary><div class="body-text">' + esc(t.body) + '</div></details>';
+    else h += '<details><summary>元の連絡' + (t.sentBy ? '（送った人：' + esc(t.sentBy) + '）' : '') + '</summary><div class="body-text">' + esc(t.body) + '</div></details>';
     for (var i = 0; i < t.posts.length; i++) {
       var p = t.posts[i], mine = p.from === 'スタッフ';
       h += '<div class="post ' + (mine ? 'post-me' : 'post-them') + '"><div class="post-meta">' + esc(p.label) + '　' + esc(fmtTime(p.at)) + '</div><div class="body-text">' + linkify(p.body) + '</div></div>';
     }
     h += '<div class="card"><label class="lbl" for="rep" style="margin-top:0">返信する</label><textarea id="rep" style="min-height:100px"></textarea>' +
-      '<p class="hint">保護者には「' + esc(ME.sender) + '」と表示されます。送ると「対応済み」になります。</p>' +
+      '<p class="hint">保護者には「' + esc(ME.sender) + '」と表示されます。スタッフには、あなたの名前が見えます。送ると「対応済み」になります。</p>' +
       '<button class="btn btn-primary btn-block" style="margin-top:10px" id="repBtn" onclick="sendStaffReply(\'' + esc(id) + '\',\'' + esc(fid) + '\')">送る</button></div>';
     h += '<button class="btn btn-ghost btn-block" onclick="toggleDone(\'' + esc(id) + '\',\'' + esc(fid) + '\',\'' + (t.status === '未対応' ? '対応済み' : '未対応') + '\')">' +
       (t.status === '未対応' ? '返信せずに対応済みにする' : '未対応にもどす') + '</button>';
@@ -621,7 +622,7 @@ function showDocs() {
     for (var i = 0; i < DOCS.length; i++) {
       var d = DOCS[i];
       h += '<button class="row" onclick="editDoc(' + i + ')"><span class="row-title">' + esc(d.title) + '</span><span class="row-meta">' +
-        esc(d.eventName || d.category || 'そのほか') + '　見せる：' + esc(d.target) + '　' + esc(fmtDate(d.replacedAt || d.postedAt)) +
+        esc(d.eventName || d.category || 'そのほか') + '　見せる：' + esc(d.target) + '　' + esc(fmtDate(d.replacedAt || d.postedAt)) + (d.by ? '　' + esc(d.by) : '') +
         (d.replacedAt ? '<span class="chip chip-warn">差し替え</span>' : '') + (d.kind === 'リンク' ? '<span class="chip chip-gray">リンク</span>' : '') + '</span></button>';
     }
     view(h + '</div>');
