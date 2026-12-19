@@ -14,6 +14,17 @@ if (PUSH_CONFIG.firebase.apiKey) {
 
 var SHELL = 'icgr-shell-v1';
 
+// アイコンの右上の数字。通知が届くたびに１つ増やす。アプリを開くと、画面が正しい数に直す
+self.addEventListener('push', function (e) {
+  if (!self.navigator || !self.navigator.setAppBadge) return;
+  e.waitUntil(caches.open('icgr-badge').then(function (c) {
+    return c.match('/__badge').then(function (r) { return r ? r.text() : '0'; }).then(function (t) {
+      var n = (parseInt(t, 10) || 0) + 1;
+      return c.put('/__badge', new Response(String(n))).then(function () { return self.navigator.setAppBadge(n); });
+    });
+  }).catch(function () { /* 対応していない端末 */ }));
+});
+
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 

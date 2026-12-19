@@ -167,6 +167,7 @@ function refreshMe() {
 function setBadge(n) {
   $('badge').textContent = n; $('badge').hidden = !n;
   try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* 対応していない端末 */ }
+  try { if (window.caches) caches.open('icgr-badge').then(function (c) { return c.put('/__badge', new Response(String(n || 0))); }); } catch (e) { /* 数の控えが残せない端末 */ }
 }
 function onForeground(p) {
   toast((p && p.notification && p.notification.body) || '新しい知らせがあります');
