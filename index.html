@@ -281,6 +281,7 @@ function drawDocs(r) {
     byKey[g].push(d);
   }
   groups.sort(function (a, b) { return rank[a] < rank[b] ? -1 : (rank[a] > rank[b] ? 1 : 0); });
+  for (var s = 0; s < groups.length; s++) byKey[groups[s]].sort(docOrder);
   var h = '';
   for (var j = 0; j < groups.length; j++) {
     h += '<h3>' + esc(groups[j]) + '</h3><div class="list">';
@@ -295,6 +296,22 @@ function drawDocs(r) {
     h += '</div>';
   }
   view(h);
+}
+// 題名の頭の日付（1220版_、0110発行_ など）で新しい順。12月→１月→２月→３月の順に新しくなる。日付がなければ載せた日の新しい順
+function docDateKey(t) {
+  var m = String(t || '').match(/^(\d{2})(\d{2})/);
+  if (!m) return '';
+  var mo = parseInt(m[1], 10), dd = parseInt(m[2], 10);
+  if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return '';
+  return String(mo < 4 ? mo + 12 : mo + 100).slice(-2) + m[2];
+}
+function docOrder(a, b) {
+  var ka = docDateKey(a.title), kb = docDateKey(b.title);
+  if (ka && kb && ka !== kb) return ka < kb ? 1 : -1;
+  if (ka && !kb) return -1;
+  if (!ka && kb) return 1;
+  var pa = a.replacedAt || a.postedAt || '', pb = b.replacedAt || b.postedAt || '';
+  return pa < pb ? 1 : (pa > pb ? -1 : 0);
 }
 var DOC_URL = '';
 function showDoc(id) {
