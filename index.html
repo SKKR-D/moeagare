@@ -268,13 +268,19 @@ function showDocs() {
 }
 function drawDocs(r) {
   if (!r.docs.length) { view('<div class="card empty">まだ資料はありません。<br>参加計画や通信が載ると、ここに並びます。</div>'); return; }
-  var groups = [], byKey = {};
+  // 見出しの順は固定：選抜通信 → 予定 → 参加計画・要項 → 大会ごと（日付順） → そのほか
+  var LABEL = { '通信': '選抜通信', '予定': '予定', '参加計画・要項': '参加計画・要項', 'そのほか': 'そのほかの資料' };
+  var groups = [], byKey = {}, rank = {};
   for (var i = 0; i < r.docs.length; i++) {
     var d = r.docs[i];
-    var g = d.eventName || d.category || 'そのほかの資料';
-    if (!byKey[g]) { byKey[g] = []; groups.push(g); }
+    var g = d.eventName || LABEL[d.category] || d.category || 'そのほかの資料';
+    if (!byKey[g]) {
+      byKey[g] = []; groups.push(g);
+      rank[g] = d.eventName ? '3' + (d.eventDate || '9') : (g === '選抜通信' ? '0' : g === '予定' ? '1' : g === '参加計画・要項' ? '2' : g === 'そのほかの資料' ? '9' : '5' + g);
+    }
     byKey[g].push(d);
   }
+  groups.sort(function (a, b) { return rank[a] < rank[b] ? -1 : (rank[a] > rank[b] ? 1 : 0); });
   var h = '';
   for (var j = 0; j < groups.length; j++) {
     h += '<h3>' + esc(groups[j]) + '</h3><div class="list">';

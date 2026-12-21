@@ -51,7 +51,7 @@ var DEFAULT_SETTINGS = [
   ['予約の送信時刻', '7', '夜の時間に送るときにすすめる時刻（時）'],
   ['ポータルURL', '', '保護者ポータルを開いたときに自動で入る'],
   ['写真フォルダID', '', '資料・写真を保存するDriveフォルダ（setupで作る）'],
-  ['通信の転送元', 'sakakura0320@gmail.com', 'このアドレスから転送されたPDF付きメールを、選抜通信として資料に載せる（複数は「,」で区切る）'],
+  ['資料メールの送り元', 'sakakura0320@gmail.com', 'このアドレスから届いたPDF付きメールを資料に載せる。件名かファイル名に「通信」「予定」「参加計画」「要項」のどれかを入れる（複数のアドレスは「,」で区切る）'],
   ['通信の名前', 'R08_選抜通信', '取り込んだ通信の題名。後ろに01、02…と番号を付ける']
 ];
 
@@ -1129,13 +1129,24 @@ function saveDoc(u, d) {
     }
     updateRow('資料', cur._row, f);
     log_(u.staff['氏名'], '資料の変更', d.id, title + (f['差し替え日時'] ? '（差し替え）' : ''));
-    return { id: d.id, replaced: !!f['差し替え日時'] };
+    var nt1 = d.notify && f['差し替え日時'] ? notifyDoc_(u, d, d.id, title, true) : 0;
+    return { id: d.id, replaced: !!f['差し替え日時'], notified: nt1 };
   }
   if (!fileId && !url) fail('ファイルを選ぶか、リンクを入れてください。');
   var id = newId('F');
   appendRow('資料', { '資料ID': id, '題名': title, '分類': d.category || '', '大会ID': d.eventId || '', 'ファイルID': fileId, 'URL': url,
     '対象種別': type, '対象': target, '掲載日': now, '差し替え日時': '', '登録者': u.id, '状態': '公開' });
-  return { id: id };
+  log_(u.staff['氏名'], '資料の追加', id, title);
+  var nt2 = d.notify ? notifyDoc_(u, d, id, title, false) : 0;
+  return { id: id, notified: nt2 };
+}
+
+// 資料を載せた（差し替えた）ことを、見せる家庭に連絡として知らせる
+function notifyDoc_(u, d, id, title, replaced) {
+  var r = sendMessage(u, { targetType: d.targetType, target: d.target, docId: id,
+    title: title + (replaced ? 'を差し替えました' : 'を載せました'),
+    body: '「' + title + '」を「資料」' + (replaced ? 'で新しいものに差し替えました' : 'に載せました') + '。下の資料を開いてご覧ください。' });
+  return r.total || 0;
 }
 
 function deleteDoc(u, d) {
@@ -1759,14 +1770,15 @@ function deleteDemo() {
 
 /* ================= 選抜通信の取り込み ================= */
 
-// 転送元（坂倉）から届いたPDF付きメールを、番号を付けて資料に載せ、全家庭に知らせる。10分ごとに動く
+// 送り元（坂倉）から届いたPDF付きメールを資料に載せ、宛先の家庭に知らせる。10分ごとに動く
+// 件名かファイル名で分類を決める：「通信」→ 選抜通信（番号を付ける）、「予定」→ 予定、「参加計画」「要項」→ 参加計画・要項
 function importTsushin() {
-  var from = String(setting('通信の転送元') || '').split(/[,、\s]+/).filter(function (x) { return x; });
+  var from = String(setting('資料メールの送り元') || '').split(/[,、\s]+/).filter(function (x) { return x; });
   var prefix = String(setting('通信の名前') || '').trim();
   if (!from.length || !prefix) return;
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
-  var added = [];
+  var added = [], skipped = [];
   try {
     var props = PropertiesService.getScriptProperties();
     var done = JSON.parse(props.getProperty('TSUSHIN_DONE') || '[]');
@@ -1778,11 +1790,14 @@ function importTsushin() {
     }
     msgs.sort(function (a, b) { return a.getDate() - b.getDate(); });
     for (i = 0; i < msgs.length; i++) {
+      var subj = String(msgs[i].getSubject() || '');
       var atts = msgs[i].getAttachments({ includeInlineImages: false });
       for (j = 0; j < atts.length; j++) {
         var nm = String(atts[j].getName() || '');
         if (atts[j].getContentType() !== 'application/pdf' && !/\.pdf$/i.test(nm)) continue;
-        added.push(addTsushin_(prefix, atts[j]));
+        var kind = docKindOf_(subj) || docKindOf_(nm);
+        if (!kind) { skipped.push({ to: msgs[i].getFrom(), subject: subj, file: nm }); continue; }
+        added.push(addMailDoc_(kind, prefix, atts[j]));
       }
       done.push(msgs[i].getId());
     }
@@ -1793,14 +1808,30 @@ function importTsushin() {
   // 家庭への連絡は、ロックを外してから送る（sendMessage が自分でロックを取るため）
   var titles = [];
   for (var k = 0; k < added.length; k++) {
-    titles.push(added[k].title);
+    var x = added[k];
+    titles.push(x.title + (x.replaced ? '（差し替え）' : ''));
     if (targetFamilies('全家庭', '').length) {
-      sendMessage(added[k].u, { targetType: '全家庭', title: added[k].title + 'を載せました', docId: added[k].id,
-        body: '選抜通信（' + added[k].title + '）を「資料」に載せました。下の資料を開いてご覧ください。' });
+      sendMessage(x.u, { targetType: '全家庭', title: x.title + (x.replaced ? 'を差し替えました' : 'を載せました'), docId: x.id,
+        body: '「' + x.title + '」を「資料」' + (x.replaced ? 'で新しいものに差し替えました' : 'に載せました') + '。下の資料を開いてご覧ください。' });
     }
   }
-  if (titles.length) Logger.log('選抜通信を載せました：' + titles.join('、'));
+  for (k = 0; k < skipped.length; k++) {
+    var addr = (String(skipped[k].to).match(/[^<\s]+@[^>\s]+/) || [''])[0];
+    if (addr && mailLeft() > 0) MailApp.sendEmail({ to: addr, subject: '【ICGR連絡】資料に載せられませんでした：' + skipped[k].file,
+      body: '件名かファイル名に「通信」「予定」「参加計画」「要項」のどれも入っていなかったため、資料に載せませんでした。\n\n' +
+        '件名：' + skipped[k].subject + '\nファイル：' + skipped[k].file + '\n\n件名に分類を入れて、もう一度送ってください。（例：件名「予定」）' });
+  }
+  if (titles.length) Logger.log('資料に載せました：' + titles.join('、'));
+  if (skipped.length) Logger.log('分類が分からず載せなかったもの：' + skipped.length + '件');
   return titles;
+}
+
+function docKindOf_(text) {
+  var t = String(text || '');
+  if (/通信/.test(t)) return '通信';
+  if (/予定/.test(t)) return '予定';
+  if (/参加計画|要項|実施計画/.test(t)) return '参加計画・要項';
+  return '';
 }
 
 // PDFの「タイトル」（Wordの文書プロパティ。PDFを開くと上に出ることがある）を title に置き換える。
@@ -1882,20 +1913,35 @@ function nextTsushinNo_(prefix) {
   return max + 1;
 }
 
-function addTsushin_(prefix, att) {
-  var title = prefix + pad(nextTsushinNo_(prefix), 2);
-  var root = DriveApp.getFolderById(setting('写真フォルダID'));
+// メールのPDFを資料に載せる。通信は番号付きの名前、ほかはファイル名を題名にする。同じ分類・同じ題名があれば差し替える
+function addMailDoc_(kind, prefix, att) {
+  var title = kind === '通信' ? prefix + pad(nextTsushinNo_(prefix), 2) :
+    String(att.getName() || '資料').replace(/\.pdf$/i, '').replace(/^\s+|\s+$/g, '');
   var blob = att.copyBlob();
   try { blob = Utilities.newBlob(cleanPdfTitle_(blob.getBytes(), title), 'application/pdf'); } catch (e) { Logger.log('PDFのタイトルを直せませんでした：' + e.message); }
+  var root = DriveApp.getFolderById(setting('写真フォルダID'));
   var file = folderIn_(root, '資料').createFile(blob.setName(title + '.pdf'));
   var admin = null, st = readTable('スタッフ');
   for (var i = 0; i < st.length; i++) if (st[i]['権限'] === '管理者' && st[i]['状態'] !== '停止') { admin = st[i]; break; }
   var u = { type: 'スタッフ', id: admin ? admin['スタッフID'] : '', staff: { '氏名': admin ? admin['氏名'] : '自動' } };
+  var now = nowStr();
+  if (kind !== '通信') {
+    var rows = readTable('資料');
+    for (i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r['状態'] !== '削除' && r['分類'] === kind && r['題名'] === title) {
+        if (r['ファイルID']) renameOld_(r['ファイルID']);
+        updateRow('資料', r._row, { 'ファイルID': file.getId(), 'URL': '', '差し替え日時': now });
+        log_(u.staff['氏名'], '資料の差し替え（メール）', r['資料ID'], title);
+        return { title: title, id: r['資料ID'], u: u, replaced: true };
+      }
+    }
+  }
   var id = newId('F');
-  appendRow('資料', { '資料ID': id, '題名': title, '分類': '通信', '大会ID': '', 'ファイルID': file.getId(), 'URL': '',
-    '対象種別': '全家庭', '対象': '', '掲載日': nowStr(), '差し替え日時': '', '登録者': u.id, '状態': '公開' });
-  log_(u.staff['氏名'], '選抜通信の取り込み', id, title);
-  return { title: title, id: id, u: u };
+  appendRow('資料', { '資料ID': id, '題名': title, '分類': kind, '大会ID': '', 'ファイルID': file.getId(), 'URL': '',
+    '対象種別': '全家庭', '対象': '', '掲載日': now, '差し替え日時': '', '登録者': u.id, '状態': '公開' });
+  log_(u.staff['氏名'], '資料の取り込み（メール）', id, title);
+  return { title: title, id: id, u: u, replaced: false };
 }
 
 /* ================= 共通 ================= */

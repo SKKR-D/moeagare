@@ -635,17 +635,29 @@ function editDoc(i) {
   DOC_EDIT = { id: d.id, targetType: d.targetType || '全家庭', tags: d.targetType === 'タグ' ? d.targetIds.slice() : [], fams: d.targetType === '家庭' ? d.targetIds.slice() : [], kind: d.kind };
   var ev = '<option value="">大会に付けない</option>';
   for (var e = 0; e < INFO.events.length; e++) ev += '<option value="' + esc(INFO.events[e].id) + '"' + (d.eventId === INFO.events[e].id ? ' selected' : '') + '>' + esc(INFO.events[e].name) + '</option>';
-  var h = '<label class="lbl" for="dTitle">題名</label><input type="text" id="dTitle" value="' + esc(d.title) + '" placeholder="例：参加計画（三重遠征）">' +
-    '<label class="lbl" for="dEv">大会</label><select id="dEv">' + ev + '</select>' +
-    '<label class="lbl" for="dCat">分類（大会に付けないとき）</label><input type="text" id="dCat" value="' + esc(d.category) + '" placeholder="例：通信、年間予定">' +
+  DOC_EDIT.category = d.category || '';
+  var h = '<label class="lbl">中身</label><div class="tabs"><button id="kF" onclick="docKind(\'ファイル\')">ファイル</button><button id="kL" onclick="docKind(\'リンク\')">リンク</button></div>' +
+    '<div id="kindF"><input type="file" id="dFile" accept=".pdf,image/*,.xlsx,.docx,.pptx" onchange="docFilePicked()"><p class="hint">５MBまで。' + (d.id && d.kind === 'ファイル' ? '選ぶと差し替えになり、保護者の画面に「差し替え」と出ます。' : 'PDFがおすすめです。ファイル名がそのまま題名になります。') + '</p></div>' +
+    '<div id="kindL"><input type="text" id="dUrl" value="' + esc(d.url) + '" placeholder="https://"></div>' +
+    '<label class="lbl">分類</label><div class="pick" id="docCat"></div>' +
+    '<label class="lbl" for="dTitle">題名</label><input type="text" id="dTitle" value="' + esc(d.title) + '" placeholder="例：四県対抗 参加計画">' +
     '<label class="lbl">見せる家庭</label><div id="docTarget"></div>' +
-    '<label class="lbl">中身</label><div class="tabs"><button id="kF" onclick="docKind(\'ファイル\')">ファイル</button><button id="kL" onclick="docKind(\'リンク\')">リンク</button></div>' +
-    '<div id="kindF"><input type="file" id="dFile" accept=".pdf,image/*,.xlsx,.docx,.pptx"><p class="hint">５MBまで。' + (d.id && d.kind === 'ファイル' ? '選ぶと差し替えになり、保護者の画面に「差し替え」と出ます。' : 'PDFがおすすめです。') + '</p></div>' +
-    '<div id="kindL"><input type="text" id="dUrl" value="' + esc(d.url) + '" placeholder="https://"></div>';
+    '<details' + (d.eventId ? ' open' : '') + '><summary>大会に付ける（付けると、保護者の画面で大会名の見出しの下に並びます）</summary><select id="dEv">' + ev + '</select></details>' +
+    '<label class="check"><input type="checkbox" id="dNotify" checked>' + (d.id ? '差し替えたら、保護者に知らせる' : '保護者に「載せました」と知らせる') + '</label>';
   openModal(d.id ? '資料を直す' : '資料を載せる', h, (d.id ? [{ label: '削除', cls: 'btn-danger', fn: function (b) { deleteDocAsk(d); } }] : []).concat([
     { label: 'やめる' }, { label: '保存', cls: 'btn-primary', fn: saveDocNow }
   ]));
-  drawDocTarget(); docKind(DOC_EDIT.kind);
+  drawDocTarget(); drawDocCat(); docKind(DOC_EDIT.kind);
+}
+var DOC_CATS = ['通信', '予定', '参加計画・要項', 'そのほか'];
+function drawDocCat() {
+  var cats = DOC_CATS.slice();
+  if (DOC_EDIT.category && cats.indexOf(DOC_EDIT.category) < 0) cats.push(DOC_EDIT.category);
+  $('docCat').innerHTML = cats.map(function (c) { return '<button class="' + (DOC_EDIT.category === c ? 'on' : '') + '" onclick="DOC_EDIT.category=\'' + esc(c) + '\';drawDocCat()">' + esc(c) + '</button>'; }).join('');
+}
+function docFilePicked() {
+  var f = $('dFile').files[0];
+  if (f && !$('dTitle').value.trim()) $('dTitle').value = f.name.replace(/\.[^.]+$/, '');
 }
 function docKind(k) { DOC_EDIT.kind = k; $('kF').className = k === 'ファイル' ? 'on' : ''; $('kL').className = k === 'リンク' ? 'on' : ''; $('kindF').hidden = k !== 'ファイル'; $('kindL').hidden = k !== 'リンク'; }
 function drawDocTarget() {
@@ -666,11 +678,13 @@ function drawDocTarget() {
 function tgl(arr, id) { var i = arr.indexOf(id); if (i >= 0) arr.splice(i, 1); else arr.push(id); }
 function saveDocNow(b) {
   var T = DOC_EDIT;
-  var data = { id: T.id, title: $('dTitle').value, eventId: $('dEv').value, category: $('dCat').value, targetType: T.targetType,
-    target: T.targetType === 'タグ' ? T.tags : (T.targetType === '家庭' ? T.fams : []) };
+  var data = { id: T.id, title: $('dTitle').value, eventId: $('dEv').value, category: T.category, targetType: T.targetType,
+    target: T.targetType === 'タグ' ? T.tags : (T.targetType === '家庭' ? T.fams : []), notify: $('dNotify').checked };
+  if (!T.category) { modalError('分類を選んでください。'); return; }
+  if (!data.title.trim() && T.kind === 'ファイル' && $('dFile').files[0]) data.title = $('dFile').files[0].name.replace(/\.[^.]+$/, '');
   var send = function () {
     busy(b, true, '保存中…');
-    api('saveDoc', data).then(function (r) { closeModal(); toast(r.replaced ? '差し替えました' : '保存しました'); showDocs(); })
+    api('saveDoc', data).then(function (r) { closeModal(); toast((r.replaced ? '差し替えました' : '保存しました') + (r.notified ? '（' + r.notified + '家庭に知らせました）' : '')); showDocs(); })
       .catch(function (e) { busy(b, false); modalError(e.message); });
   };
   if (T.kind === 'リンク') { data.url = $('dUrl').value; send(); return; }
