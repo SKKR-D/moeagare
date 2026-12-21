@@ -32,7 +32,7 @@ var SHEETS = {
            'スタッフ既読日時', '家庭既読日時'],
   '資料': ['資料ID', '題名', '分類', '大会ID', 'ファイルID', 'URL', '対象種別', '対象', '掲載日', '差し替え日時',
          '登録者', '状態'],
-  '写真': ['写真ID', '大会ID', 'ファイルID', '縮小版ファイルID', '登録者', '登録日時', '表示', '撮影日時', '撮影日'],
+  '写真': ['写真ID', '大会ID', 'ファイルID', '縮小版ファイルID', '登録者', '登録日時', '表示', '撮影日時', '撮影日', '表示用ファイルID'],
   '定型文': ['定型文ID', '題名', '件名', '本文', '並び順'],
   '同意文': ['版', '要点', '本文', '開始日'],
   'ログ': ['日時', '利用者', '処理', '対象', '内容'],
@@ -1256,7 +1256,9 @@ function listPhotos(u, d) {
       by: names[r['登録者']] || '', mine: r['登録者'] === u.id });
   }
   list.sort(function (a, b) { return a.at < b.at ? 1 : (a.at > b.at ? -1 : 0); });
-  return { event: { id: ev['大会ID'], name: ev['大会名'], start: ev['開始日'], end: ev['終了日'], place: ev['会場'] }, photos: list, canDeleteAll: !!u.admin };
+  var folderUrl = '';
+  if (u.admin) { try { folderUrl = eventFolder_(ev).getUrl(); } catch (e) { folderUrl = ''; } }
+  return { event: { id: ev['大会ID'], name: ev['大会名'], start: ev['開始日'], end: ev['終了日'], place: ev['会場'] }, photos: list, canDeleteAll: !!u.admin, folderUrl: folderUrl };
 }
 
 function photoThumbs(u, d) {
@@ -1274,8 +1276,9 @@ function photoThumbs(u, d) {
 function getPhoto(u, d) {
   var r = findBy('写真', '写真ID', d.id);
   if (!r || r['表示'] === '削除') fail('この写真は見られません。削除された可能性があります。');
-  var f = DriveApp.getFileById(r['ファイルID']);
-  return { name: f.getName(), mime: 'image/jpeg', base64: Utilities.base64Encode(f.getBlob().getBytes()) };
+  var f = DriveApp.getFileById(r['表示用ファイルID'] || r['ファイルID']);
+  var name = String(r['撮影日時'] || '').replace(/[\/: ]/g, '').replace(/^(\d{8})(\d{6})$/, '$1_$2') || f.getName().replace(/\.[^.]+$/, '');
+  return { name: name + '_' + r['写真ID'].slice(-3) + '.jpg', mime: 'image/jpeg', base64: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
 function uploadPhoto(u, d) {
@@ -1304,8 +1307,87 @@ function deletePhoto(u, d) {
   updateRow('写真', r._row, { '表示': '削除' });
   try { DriveApp.getFileById(r['ファイルID']).setTrashed(true); } catch (e) { /* なくてよい */ }
   try { if (r['縮小版ファイルID']) DriveApp.getFileById(r['縮小版ファイルID']).setTrashed(true); } catch (e) { /* なくてよい */ }
+  try { if (r['表示用ファイルID']) DriveApp.getFileById(r['表示用ファイルID']).setTrashed(true); } catch (e) { /* なくてよい */ }
   log_(u.staff['氏名'], '写真の削除', r['写真ID'], r['撮影日']);
   return { deleted: true };
+}
+
+// 管理者がドライブの事業フォルダに直接入れた写真を、アプリで見られるようにする（10分ごと）
+// 事業フォルダの直下に入れた写真は、撮った日のフォルダに移す。縮小版と表示用（長い辺2048）はドライブの縮小画像から作る
+function importDrivePhotos() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  var added = 0;
+  try {
+    var known = {}, rows = readTable('写真'), i;
+    for (i = 0; i < rows.length; i++) known[rows[i]['ファイルID']] = true;
+    var st = readTable('スタッフ'), adminId = '';
+    for (i = 0; i < st.length; i++) if (st[i]['権限'] === '管理者' && st[i]['状態'] !== '停止') { adminId = st[i]['スタッフID']; break; }
+    var evs = readTable('大会'), limit = 25, t0 = Date.now();
+    for (i = 0; i < evs.length && added < limit && Date.now() - t0 < 240000; i++) {
+      if (!evs[i]['写真フォルダID']) continue;
+      var evFolder;
+      try { evFolder = DriveApp.getFolderById(evs[i]['写真フォルダID']); } catch (e) { continue; }
+      var targets = [], it = evFolder.getFiles();
+      while (it.hasNext()) targets.push({ file: it.next(), day: '' });
+      var subs = evFolder.getFolders();
+      while (subs.hasNext()) {
+        var sub = subs.next(), nm = sub.getName();
+        var fit = sub.getFiles();
+        while (fit.hasNext()) targets.push({ file: fit.next(), day: /^\d{4}-\d{2}-\d{2}$/.test(nm) ? nm : '' });
+      }
+      for (var j = 0; j < targets.length && added < limit; j++) {
+        var f = targets[j].file;
+        if (known[f.getId()] || String(f.getMimeType()).indexOf('image/') !== 0) continue;
+        if (importOnePhoto_(evs[i], evFolder, f, targets[j].day, adminId)) { known[f.getId()] = true; added++; }
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  if (added) Logger.log('ドライブの写真を ' + added + '枚 取り込みました');
+  return added;
+}
+
+function importOnePhoto_(ev, evFolder, f, folderDay, adminId) {
+  var meta = driveMeta_(f.getId());
+  var small = meta.thumbnailLink ? driveThumb_(meta.thumbnailLink, 400) : null;
+  var old = Date.now() - f.getDateCreated().getTime() > 24 * 3600 * 1000;
+  if (!small && !old) return false; // ドライブの縮小画像ができるまで、次の回に回す
+  var at = '';
+  var tm = meta.imageMediaMetadata && meta.imageMediaMetadata.time;
+  var m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(String(tm || ''));
+  if (m && m[1] !== '0000') at = m[1] + '/' + m[2] + '/' + m[3] + ' ' + m[4] + ':' + m[5] + ':' + m[6];
+  else if (folderDay) at = folderDay.replace(/-/g, '/') + ' 00:00:00';
+  else at = Utilities.formatDate(f.getDateCreated(), TZ, 'yyyy/MM/dd HH:mm:ss');
+  var day = folderDay || at.slice(0, 10).replace(/\//g, '-');
+  if (!folderDay) f.moveTo(folderIn_(evFolder, day));
+  var id = newId('P');
+  var base = at.replace(/[\/: ]/g, '').replace(/^(\d{8})(\d{6})$/, '$1_$2') + '_' + id.slice(-3);
+  var thumbs = folderIn_(photoRoot_(), '_縮小版');
+  var thumbId = small ? thumbs.createFile(small.setName(base + '_小.jpg')).getId() : '';
+  var big = meta.thumbnailLink ? driveThumb_(meta.thumbnailLink, 2048) : null;
+  var bigId = big ? thumbs.createFile(big.setName(base + '_中.jpg')).getId() : '';
+  appendRow('写真', { '写真ID': id, '大会ID': ev['大会ID'], 'ファイルID': f.getId(), '縮小版ファイルID': thumbId, '表示用ファイルID': bigId,
+    '登録者': adminId, '登録日時': nowStr(), '表示': '表示', '撮影日時': at, '撮影日': day });
+  return true;
+}
+
+function driveMeta_(fileId) {
+  try {
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?fields=thumbnailLink,imageMediaMetadata(time)',
+      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : {};
+  } catch (e) { return {}; }
+}
+
+function driveThumb_(link, size) {
+  try {
+    var r = UrlFetchApp.fetch(String(link).replace(/=s\d+(-c)?$/, '') + '=s' + size,
+      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return null;
+    return Utilities.newBlob(r.getBlob().getBytes(), 'image/jpeg');
+  } catch (e) { return null; }
 }
 
 /* ================= 管理 ================= */
@@ -1796,12 +1878,13 @@ function installTriggers() {
   var ts = ScriptApp.getProjectTriggers();
   for (var i = 0; i < ts.length; i++) {
     var h = ts[i].getHandlerFunction();
-    if (h === 'sendDigest' || h === 'sendScheduled' || h === 'importTsushin') ScriptApp.deleteTrigger(ts[i]);
+    if (h === 'sendDigest' || h === 'sendScheduled' || h === 'importTsushin' || h === 'importDrivePhotos') ScriptApp.deleteTrigger(ts[i]);
   }
   var hour = parseInt(setting('まとめメールの時刻'), 10) || 19;
   ScriptApp.newTrigger('sendDigest').timeBased().atHour(hour).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('sendScheduled').timeBased().everyMinutes(10).create();
   ScriptApp.newTrigger('importTsushin').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('importDrivePhotos').timeBased().everyMinutes(10).create();
   Logger.log('まとめメール：毎日' + hour + '時台、送信予約と選抜通信の取り込み：10分ごとに確かめるよう設定しました');
 }
 
