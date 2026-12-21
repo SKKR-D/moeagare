@@ -1116,7 +1116,7 @@ function saveDoc(u, d) {
   var url = String(d.url || '').trim();
   if (url && !/^https?:\/\//.test(url)) fail('リンクは http から始まるURLを入れてください。');
   var fileId = '';
-  if (d.base64) fileId = saveFile_(d.eventId, d.fileName, d.mimeType, d.base64);
+  if (d.base64) fileId = saveFile_(d.category, d.fileName, d.mimeType, d.base64);
   var now = nowStr();
   if (d.id) {
     var cur = findBy('資料', '資料ID', d.id);
@@ -1128,6 +1128,9 @@ function saveDoc(u, d) {
       if (cur['ファイルID']) renameOld_(cur['ファイルID']);
     }
     updateRow('資料', cur._row, f);
+    if (!fileId && cur['ファイルID'] && (d.category || '') !== (cur['分類'] || '')) {
+      try { DriveApp.getFileById(cur['ファイルID']).moveTo(docFolder_(d.category)); } catch (e) { /* 移せなくても資料はそのまま見られる */ }
+    }
     log_(u.staff['氏名'], '資料の変更', d.id, title + (f['差し替え日時'] ? '（差し替え）' : ''));
     var nt1 = d.notify && f['差し替え日時'] ? notifyDoc_(u, d, d.id, title, true) : 0;
     return { id: d.id, replaced: !!f['差し替え日時'], notified: nt1 };
@@ -1157,13 +1160,30 @@ function deleteDoc(u, d) {
   return { deleted: true };
 }
 
-function saveFile_(eventId, name, mime, b64) {
+function saveFile_(category, name, mime, b64) {
   var bytes = Utilities.base64Decode(b64);
   if (bytes.length > MAX_UPLOAD_BYTES) fail('ファイルが５MBを超えています。小さくしてから選んでください。');
   var root = DriveApp.getFolderById(setting('写真フォルダID'));
-  var sub = folderIn_(root, '資料');
+  var sub = docFolder_(category);
   var file = sub.createFile(Utilities.newBlob(bytes, mime || 'application/octet-stream', name || 'file'));
   return file.getId(); // 共有設定は変えない（GASが中身を返す）
+}
+
+// 資料のファイルは「強化指定事業システム_ファイル」の中の、分類ごとのフォルダに入れる
+var DOC_FOLDERS = { '通信': '選抜通信', '予定': '予定', '参加計画・要項': '参加計画・要項' };
+function docFolder_(category) {
+  var root = DriveApp.getFolderById(setting('写真フォルダID'));
+  return folderIn_(root, DOC_FOLDERS[category] || 'そのほか');
+}
+
+// いまある資料のファイルを、分類ごとのフォルダに移す（何度実行してもよい）
+function organizeDocFolders() {
+  var rows = readTable('資料'), n = 0;
+  for (var i = 0; i < rows.length; i++) {
+    if (!rows[i]['ファイルID'] || rows[i]['状態'] === '削除') continue;
+    try { DriveApp.getFileById(rows[i]['ファイルID']).moveTo(docFolder_(rows[i]['分類'])); n++; } catch (e) { Logger.log(rows[i]['題名'] + '：移せませんでした（' + e.message + '）'); }
+  }
+  Logger.log(n + '件のファイルを分類ごとのフォルダに移しました');
 }
 
 function renameOld_(fileId) {
@@ -1818,7 +1838,7 @@ function importTsushin() {
   for (k = 0; k < skipped.length; k++) {
     var addr = (String(skipped[k].to).match(/[^<\s]+@[^>\s]+/) || [''])[0];
     if (addr && mailLeft() > 0) MailApp.sendEmail({ to: addr, subject: '【ICGR連絡】資料に載せられませんでした：' + skipped[k].file,
-      body: '件名かファイル名に「通信」「予定」「参加計画」「要項」のどれも入っていなかったため、資料に載せませんでした。\n\n' +
+      body: '件名かファイル名に「通信」「予定」「スケジュール」「参加計画」「要項」のどれも入っていなかったため、資料に載せませんでした。\n\n' +
         '件名：' + skipped[k].subject + '\nファイル：' + skipped[k].file + '\n\n件名に分類を入れて、もう一度送ってください。（例：件名「予定」）' });
   }
   if (titles.length) Logger.log('資料に載せました：' + titles.join('、'));
@@ -1919,8 +1939,7 @@ function addMailDoc_(kind, prefix, att) {
     String(att.getName() || '資料').replace(/\.pdf$/i, '').replace(/^\s+|\s+$/g, '');
   var blob = att.copyBlob();
   try { blob = Utilities.newBlob(cleanPdfTitle_(blob.getBytes(), title), 'application/pdf'); } catch (e) { Logger.log('PDFのタイトルを直せませんでした：' + e.message); }
-  var root = DriveApp.getFolderById(setting('写真フォルダID'));
-  var file = folderIn_(root, '資料').createFile(blob.setName(title + '.pdf'));
+  var file = docFolder_(kind).createFile(blob.setName(title + '.pdf'));
   var admin = null, st = readTable('スタッフ');
   for (var i = 0; i < st.length; i++) if (st[i]['権限'] === '管理者' && st[i]['状態'] !== '停止') { admin = st[i]; break; }
   var u = { type: 'スタッフ', id: admin ? admin['スタッフID'] : '', staff: { '氏名': admin ? admin['氏名'] : '自動' } };
