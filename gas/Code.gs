@@ -50,7 +50,9 @@ var DEFAULT_SETTINGS = [
   ['夜の時間の終わり', '6', 'この時刻まで送信予約をすすめる'],
   ['予約の送信時刻', '7', '夜の時間に送るときにすすめる時刻（時）'],
   ['ポータルURL', '', '保護者ポータルを開いたときに自動で入る'],
-  ['写真フォルダID', '', '資料・写真を保存するDriveフォルダ（setupで作る）']
+  ['写真フォルダID', '', '資料・写真を保存するDriveフォルダ（setupで作る）'],
+  ['通信の転送元', 'sakakura0320@gmail.com', 'このアドレスから転送されたPDF付きメールを、選抜通信として資料に載せる（複数は「,」で区切る）'],
+  ['通信の名前', 'R08_選抜通信', '取り込んだ通信の題名。後ろに01、02…と番号を付ける']
 ];
 
 var DEFAULT_TAGS = [['男子', '男子の家庭'], ['女子', '女子の家庭'], ['A', 'Aチーム'], ['B', 'Bチーム']];
@@ -1672,12 +1674,13 @@ function installTriggers() {
   var ts = ScriptApp.getProjectTriggers();
   for (var i = 0; i < ts.length; i++) {
     var h = ts[i].getHandlerFunction();
-    if (h === 'sendDigest' || h === 'sendScheduled') ScriptApp.deleteTrigger(ts[i]);
+    if (h === 'sendDigest' || h === 'sendScheduled' || h === 'importTsushin') ScriptApp.deleteTrigger(ts[i]);
   }
   var hour = parseInt(setting('まとめメールの時刻'), 10) || 19;
   ScriptApp.newTrigger('sendDigest').timeBased().atHour(hour).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('sendScheduled').timeBased().everyMinutes(10).create();
-  Logger.log('まとめメール：毎日' + hour + '時台、送信予約：10分ごとに確かめるよう設定しました');
+  ScriptApp.newTrigger('importTsushin').timeBased().everyMinutes(10).create();
+  Logger.log('まとめメール：毎日' + hour + '時台、送信予約と選抜通信の取り込み：10分ごとに確かめるよう設定しました');
 }
 
 function checkFirebase() {
@@ -1752,6 +1755,84 @@ function deleteDemo() {
   for (i = 0; i < msgs.length; i++) if (msgs[i]['起票'] === '家庭' && ids[msgs[i]['送信者ID']]) del.push(msgs[i]._row);
   deleteRows_('連絡', del);
   Logger.log('デモの家庭と、そのやりとりを消しました。スタッフが送った連絡は残っています（連絡シートで状態を「取り消し」にしてください）。');
+}
+
+/* ================= 選抜通信の取り込み ================= */
+
+// 転送元（坂倉）から届いたPDF付きメールを、番号を付けて資料に載せ、全家庭に知らせる。10分ごとに動く
+function importTsushin() {
+  var from = String(setting('通信の転送元') || '').split(/[,、\s]+/).filter(function (x) { return x; });
+  var prefix = String(setting('通信の名前') || '').trim();
+  if (!from.length || !prefix) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  var added = [];
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var done = JSON.parse(props.getProperty('TSUSHIN_DONE') || '[]');
+    var threads = GmailApp.search('from:(' + from.join(' OR ') + ') has:attachment filename:pdf newer_than:30d', 0, 20);
+    var msgs = [], i, j;
+    for (i = 0; i < threads.length; i++) {
+      var ms = threads[i].getMessages();
+      for (j = 0; j < ms.length; j++) if (done.indexOf(ms[j].getId()) < 0 && fromMatches_(ms[j].getFrom(), from)) msgs.push(ms[j]);
+    }
+    msgs.sort(function (a, b) { return a.getDate() - b.getDate(); });
+    for (i = 0; i < msgs.length; i++) {
+      var atts = msgs[i].getAttachments({ includeInlineImages: false });
+      for (j = 0; j < atts.length; j++) {
+        var nm = String(atts[j].getName() || '');
+        if (atts[j].getContentType() !== 'application/pdf' && !/\.pdf$/i.test(nm)) continue;
+        added.push(addTsushin_(prefix, atts[j]));
+      }
+      done.push(msgs[i].getId());
+    }
+    props.setProperty('TSUSHIN_DONE', JSON.stringify(done.slice(-300)));
+  } finally {
+    lock.releaseLock();
+  }
+  // 家庭への連絡は、ロックを外してから送る（sendMessage が自分でロックを取るため）
+  var titles = [];
+  for (var k = 0; k < added.length; k++) {
+    titles.push(added[k].title);
+    if (targetFamilies('全家庭', '').length) {
+      sendMessage(added[k].u, { targetType: '全家庭', title: added[k].title + 'を載せました', docId: added[k].id,
+        body: '選抜通信（' + added[k].title + '）を「資料」に載せました。下の資料を開いてご覧ください。' });
+    }
+  }
+  if (titles.length) Logger.log('選抜通信を載せました：' + titles.join('、'));
+  return titles;
+}
+
+function fromMatches_(fromHeader, list) {
+  var f = String(fromHeader || '').toLowerCase();
+  for (var i = 0; i < list.length; i++) if (f.indexOf(list[i].toLowerCase()) >= 0) return true;
+  return false;
+}
+
+// 次の番号：これまでに載せた（削除していない）通信のいちばん大きい番号に１を足す
+function nextTsushinNo_(prefix) {
+  var rows = readTable('資料'), max = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var t = String(rows[i]['題名'] || '');
+    if (rows[i]['状態'] === '削除' || t.indexOf(prefix) !== 0) continue;
+    var n = parseInt(t.slice(prefix.length), 10);
+    if (!isNaN(n) && n > max) max = n;
+  }
+  return max + 1;
+}
+
+function addTsushin_(prefix, att) {
+  var title = prefix + pad(nextTsushinNo_(prefix), 2);
+  var root = DriveApp.getFolderById(setting('写真フォルダID'));
+  var file = folderIn_(root, '資料').createFile(att.copyBlob().setName(title + '.pdf'));
+  var admin = null, st = readTable('スタッフ');
+  for (var i = 0; i < st.length; i++) if (st[i]['権限'] === '管理者' && st[i]['状態'] !== '停止') { admin = st[i]; break; }
+  var u = { type: 'スタッフ', id: admin ? admin['スタッフID'] : '', staff: { '氏名': admin ? admin['氏名'] : '自動' } };
+  var id = newId('F');
+  appendRow('資料', { '資料ID': id, '題名': title, '分類': '通信', '大会ID': '', 'ファイルID': file.getId(), 'URL': '',
+    '対象種別': '全家庭', '対象': '', '掲載日': nowStr(), '差し替え日時': '', '登録者': u.id, '状態': '公開' });
+  log_(u.staff['氏名'], '選抜通信の取り込み', id, title);
+  return { title: title, id: id, u: u };
 }
 
 /* ================= 共通 ================= */
