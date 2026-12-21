@@ -32,7 +32,7 @@ var SHEETS = {
            'スタッフ既読日時', '家庭既読日時'],
   '資料': ['資料ID', '題名', '分類', '大会ID', 'ファイルID', 'URL', '対象種別', '対象', '掲載日', '差し替え日時',
          '登録者', '状態'],
-  '写真': ['写真ID', '大会ID', 'ファイルID', '縮小版ファイルID', '登録者', '登録日時', '表示'],
+  '写真': ['写真ID', '大会ID', 'ファイルID', '縮小版ファイルID', '登録者', '登録日時', '表示', '撮影日時', '撮影日'],
   '定型文': ['定型文ID', '題名', '件名', '本文', '並び順'],
   '同意文': ['版', '要点', '本文', '開始日'],
   'ログ': ['日時', '利用者', '処理', '対象', '内容'],
@@ -245,6 +245,12 @@ function route(req) {
   if (act === 'setThreadStatus') return setThreadStatus(u, d);
   if (act === 'saveDoc') return saveDoc(u, d);
   if (act === 'deleteDoc') return deleteDoc(u, d);
+  if (act === 'listPhotoEvents') return listPhotoEvents(u);
+  if (act === 'listPhotos') return listPhotos(u, d);
+  if (act === 'photoThumbs') return photoThumbs(u, d);
+  if (act === 'getPhoto') return getPhoto(u, d);
+  if (act === 'uploadPhoto') return uploadPhoto(u, d);
+  if (act === 'deletePhoto') return deletePhoto(u, d);
 
   // 管理者（画面で隠すだけでなく、ここで毎回確かめる）
   if (!u.admin) fail('この操作は管理者だけができます。');
@@ -1217,6 +1223,91 @@ function listEvents(u) {
   return { events: eventList(u.type === '家庭') };
 }
 
+/* ================= 記録写真（いまはスタッフだけが見る） ================= */
+// ドライブ：強化指定事業システム_ファイル／写真／0111_第１回練習会／2027-01-11／20270111_143005_xxx.jpg
+// 縮小版は 写真／_縮小版 にまとめる（画面の一覧用）
+
+function photoRoot_() { return folderIn_(DriveApp.getFolderById(setting('写真フォルダID')), '写真'); }
+
+function eventFolder_(ev) {
+  if (ev['写真フォルダID']) { try { return DriveApp.getFolderById(ev['写真フォルダID']); } catch (e) { /* 消えていたら作り直す */ } }
+  var st = String(ev['開始日'] || '').replace(/\//g, '');
+  var f = folderIn_(photoRoot_(), (st.length === 8 ? st.slice(4) + '_' : '') + String(ev['大会名'] || '強化事業').replace(/[\\\/:*?"<>|]/g, ''));
+  updateRow('大会', ev._row, { '写真フォルダID': f.getId() });
+  return f;
+}
+
+function listPhotoEvents(u) {
+  var evs = eventList(false), photos = readTable('写真'), cnt = {}, i;
+  for (i = 0; i < photos.length; i++) if (photos[i]['表示'] !== '削除') cnt[photos[i]['大会ID']] = (cnt[photos[i]['大会ID']] || 0) + 1;
+  for (i = 0; i < evs.length; i++) evs[i].photos = cnt[evs[i].id] || 0;
+  evs.sort(function (a, b) { return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
+  return { events: evs, today: nowStr().slice(0, 10) };
+}
+
+function listPhotos(u, d) {
+  var ev = findBy('大会', '大会ID', d.eventId);
+  if (!ev) fail('この強化事業が見つかりません。');
+  var rows = readTable('写真'), names = nameMap('スタッフ', 'スタッフID', '氏名'), list = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (r['大会ID'] !== d.eventId || r['表示'] === '削除') continue;
+    list.push({ id: r['写真ID'], date: r['撮影日'] || String(r['登録日時']).slice(0, 10), at: r['撮影日時'] || r['登録日時'],
+      by: names[r['登録者']] || '', mine: r['登録者'] === u.id });
+  }
+  list.sort(function (a, b) { return a.at < b.at ? 1 : (a.at > b.at ? -1 : 0); });
+  return { event: { id: ev['大会ID'], name: ev['大会名'], start: ev['開始日'], end: ev['終了日'], place: ev['会場'] }, photos: list, canDeleteAll: !!u.admin };
+}
+
+function photoThumbs(u, d) {
+  var ids = [].concat(d.ids || []).slice(0, 24), want = {}, out = {}, i;
+  for (i = 0; i < ids.length; i++) want[ids[i]] = true;
+  var rows = readTable('写真');
+  for (i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (!want[r['写真ID']] || r['表示'] === '削除') continue;
+    try { out[r['写真ID']] = Utilities.base64Encode(DriveApp.getFileById(r['縮小版ファイルID'] || r['ファイルID']).getBlob().getBytes()); } catch (e) { out[r['写真ID']] = ''; }
+  }
+  return { thumbs: out };
+}
+
+function getPhoto(u, d) {
+  var r = findBy('写真', '写真ID', d.id);
+  if (!r || r['表示'] === '削除') fail('この写真は見られません。削除された可能性があります。');
+  var f = DriveApp.getFileById(r['ファイルID']);
+  return { name: f.getName(), mime: 'image/jpeg', base64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+function uploadPhoto(u, d) {
+  var ev = findBy('大会', '大会ID', d.eventId);
+  if (!ev) fail('この強化事業が見つかりません。画面を開き直してください。');
+  if (!d.full) fail('写真が空でした。もう一度選んでください。');
+  var full = Utilities.base64Decode(d.full);
+  if (full.length > 8 * 1024 * 1024) fail('写真が大きすぎます。');
+  var at = /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/.test(String(d.takenAt || '')) ? d.takenAt : nowStr();
+  var day = at.slice(0, 10).replace(/\//g, '-');
+  var id = newId('P');
+  var base = at.replace(/[\/: ]/g, '').replace(/^(\d{8})(\d{6})$/, '$1_$2') + '_' + id.slice(-3);
+  var dayFolder = folderIn_(eventFolder_(ev), day);
+  var f = dayFolder.createFile(Utilities.newBlob(full, 'image/jpeg', base + '.jpg'));
+  var thumbId = '';
+  if (d.thumb) thumbId = folderIn_(photoRoot_(), '_縮小版').createFile(Utilities.newBlob(Utilities.base64Decode(d.thumb), 'image/jpeg', base + '_小.jpg')).getId();
+  appendRow('写真', { '写真ID': id, '大会ID': ev['大会ID'], 'ファイルID': f.getId(), '縮小版ファイルID': thumbId, '登録者': u.id,
+    '登録日時': nowStr(), '表示': '表示', '撮影日時': at, '撮影日': day });
+  return { id: id, date: day };
+}
+
+function deletePhoto(u, d) {
+  var r = findBy('写真', '写真ID', d.id);
+  if (!r || r['表示'] === '削除') return { deleted: true };
+  if (r['登録者'] !== u.id && !u.admin) fail('ほかの人が入れた写真は、管理者だけが削除できます。');
+  updateRow('写真', r._row, { '表示': '削除' });
+  try { DriveApp.getFileById(r['ファイルID']).setTrashed(true); } catch (e) { /* なくてよい */ }
+  try { if (r['縮小版ファイルID']) DriveApp.getFileById(r['縮小版ファイルID']).setTrashed(true); } catch (e) { /* なくてよい */ }
+  log_(u.staff['氏名'], '写真の削除', r['写真ID'], r['撮影日']);
+  return { deleted: true };
+}
+
 /* ================= 管理 ================= */
 
 function adminListFamilies() {
@@ -2054,7 +2145,12 @@ function headers_(sh, name) {
   var head = sh.getRange(1, 1, 1, width).getDisplayValues()[0];
   var need = SHEETS[name];
   for (var i = 0; i < need.length; i++) {
-    if (head.indexOf(need[i]) < 0) throw new Error('シート「' + name + '」に列「' + need[i] + '」がありません。GASエディタで setup をもう一度実行してください。');
+    if (head.indexOf(need[i]) < 0) {
+      // 新しく増えた列は、右端に足す
+      head.push(need[i]);
+      sh.getRange(1, head.length).setValue(need[i]).setFontWeight('bold');
+      sh.getRange(2, head.length, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+    }
   }
   return head;
 }

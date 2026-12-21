@@ -122,3 +122,10 @@ details > div { padding: 0 16px 14px; }
 .tabs button { flex: 1; min-height: 44px; border-radius: 22px; border: 1.5px solid var(--theme); background: #fff; color: var(--theme); font-weight: 700; cursor: pointer; }
 .tabs button.on { background: var(--theme); color: #fff; }
 @media (prefers-reduced-motion: no-preference) { .toast { transition: opacity .2s; } }
+
+/* 記録写真 */
+.ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 8px; }
+.ph-grid button { aspect-ratio: 1 / 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #e6ece2; cursor: pointer; }
+.ph-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph-big img { width: 100%; height: auto; border-radius: 8px; display: block; margin-bottom: 10px; }
+@media (min-width: 640px) { .ph-grid { grid-template-columns: repeat(5, 1fr); } }
