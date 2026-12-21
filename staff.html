@@ -903,7 +903,7 @@ function cardHtml(f, qid) {
   return '<div class="reg-card parent"><div class="in"><div class="qr"><div id="' + qid + '"></div><div class="code">' + esc(f.code) + '</div></div><div>' +
     '<h4>強化指定事業システム 登録カード</h4><div class="nm">' + esc(f.name) + ' さんの保護者用</div><ol>' +
     '<li>スマホのカメラで左のQRを読む</li><li>iPhoneは、画面の案内にそって「ホーム画面に追加」してから開く</li><li>画面にしたがって登録する</li></ol>' +
-    '<div class="note">ほかの人に見せたり渡したりしないでください。なくしたときはスタッフへ。岩手県中学生ソフトテニス連盟</div></div></div></div>';
+    '<div class="note">ほかの人に見せたり渡したりしないでください。なくしたときはスタッフへ。<br>岩手県中学生ソフトテニス連盟</div></div></div></div>';
 }
 function drawQr(id, f) { qrInto(id, cardUrl(f)); }
 function qrInto(id, url) { if (typeof QRCode !== 'undefined') new QRCode($(id), { text: url, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); }
