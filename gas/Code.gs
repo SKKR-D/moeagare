@@ -1803,6 +1803,67 @@ function importTsushin() {
   return titles;
 }
 
+// PDFの「タイトル」（Wordの文書プロパティ。PDFを開くと上に出ることがある）を title に置き換える。
+// ファイルの長さを変えないように、短くなった分は空白で埋める。見つからなければそのまま返す
+function cleanPdfTitle_(bytes, title) {
+  var b = [], i, j, k;
+  for (i = 0; i < bytes.length; i++) b.push(bytes[i] & 255);
+  var asc = function (str) { var a = []; for (var x = 0; x < str.length; x++) a.push(str.charCodeAt(x)); return a; };
+  var find = function (pat, from) {
+    outer: for (var p = from; p <= b.length - pat.length; p++) {
+      for (var q = 0; q < pat.length; q++) if (b[p + q] !== pat[q]) continue outer;
+      return p;
+    }
+    return -1;
+  };
+  var put = function (at, arr, len) { for (var x = 0; x < len; x++) b[at + x] = x < arr.length ? arr[x] : 32; };
+  // 情報辞書の /Title(...)
+  var u16 = [0xFE, 0xFF];
+  for (i = 0; i < title.length; i++) {
+    var hi = title.charCodeAt(i) >> 8, lo = title.charCodeAt(i) & 255;
+    if (hi === 0x28 || hi === 0x29 || hi === 0x5C) u16.push(0x5C);
+    u16.push(hi);
+    if (lo === 0x28 || lo === 0x29 || lo === 0x5C) u16.push(0x5C);
+    u16.push(lo);
+  }
+  var tag = asc('/Title'), pos = 0;
+  while ((pos = find(tag, pos)) >= 0) {
+    k = pos + tag.length;
+    while (b[k] === 32 || b[k] === 13 || b[k] === 10) k++;
+    if (b[k] === 0x28) {
+      var depth = 0;
+      for (j = k; j < b.length; j++) {
+        if (b[j] === 0x5C) { j++; continue; }
+        if (b[j] === 0x28) depth++;
+        if (b[j] === 0x29 && --depth === 0) break;
+      }
+      var rep = [0x28].concat(u16).concat([0x29]);
+      if (j < b.length && rep.length <= j - k + 1) put(k, rep, j - k + 1);
+    }
+    pos = k;
+  }
+  // XMP の <dc:title>...</dc:title>
+  var s0 = find(asc('<dc:title>'), 0), s1 = s0 >= 0 ? find(asc('</dc:title>'), s0) : -1;
+  if (s0 >= 0 && s1 > s0) {
+    var end = s1 + '</dc:title>'.length;
+    var x = asc('<dc:title><rdf:Alt><rdf:li xml:lang="x-default">').concat(utf8_(title)).concat(asc('</rdf:li></rdf:Alt></dc:title>'));
+    if (x.length <= end - s0) put(s0, x, end - s0);
+  }
+  for (i = 0; i < b.length; i++) if (b[i] > 127) b[i] -= 256;
+  return b;
+}
+
+function utf8_(str) {
+  var out = [];
+  for (var i = 0; i < str.length; i++) {
+    var c = str.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return out;
+}
+
 function fromMatches_(fromHeader, list) {
   var f = String(fromHeader || '').toLowerCase();
   for (var i = 0; i < list.length; i++) if (f.indexOf(list[i].toLowerCase()) >= 0) return true;
@@ -1824,7 +1885,9 @@ function nextTsushinNo_(prefix) {
 function addTsushin_(prefix, att) {
   var title = prefix + pad(nextTsushinNo_(prefix), 2);
   var root = DriveApp.getFolderById(setting('写真フォルダID'));
-  var file = folderIn_(root, '資料').createFile(att.copyBlob().setName(title + '.pdf'));
+  var blob = att.copyBlob();
+  try { blob = Utilities.newBlob(cleanPdfTitle_(blob.getBytes(), title), 'application/pdf'); } catch (e) { Logger.log('PDFのタイトルを直せませんでした：' + e.message); }
+  var file = folderIn_(root, '資料').createFile(blob.setName(title + '.pdf'));
   var admin = null, st = readTable('スタッフ');
   for (var i = 0; i < st.length; i++) if (st[i]['権限'] === '管理者' && st[i]['状態'] !== '停止') { admin = st[i]; break; }
   var u = { type: 'スタッフ', id: admin ? admin['スタッフID'] : '', staff: { '氏名': admin ? admin['氏名'] : '自動' } };
