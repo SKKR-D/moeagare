@@ -1019,6 +1019,7 @@ function showMore() {
   setChrome('その他', { tab: 'more' });
   var h = '<div class="list"><button class="row" onclick="go(\'#photos\')"><span class="row-title">記録写真</span><span class="row-meta">強化事業ごと・日付ごとに入れる。スタッフだけが見られます</span></button>' +
     '<button class="row" onclick="go(\'#events\')"><span class="row-title">強化事業（練習会・大会）</span></button>' +
+    '<a class="row" style="text-decoration:none;color:inherit" href="https://skkr-d.github.io/iwate-kiroku/"><span class="row-title">記録集づくり</span><span class="row-meta">作文・試合結果・写真を集める</span></a>' +
     '<button class="row" onclick="go(\'#settings\')"><span class="row-title">設定（通知・この端末）</span></button>' +
     (feedbackOpen() ? '<button class="row" onclick="go(\'#feedback\')"><span class="row-title">気づいたことを送る</span><span class="row-meta">動作確認の感想・分かりにくかったところ（12月20日（日）17:00まで）</span></button>' : '') + '</div>';
   if (ME.admin) {
