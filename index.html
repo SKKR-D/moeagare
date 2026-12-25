@@ -537,7 +537,7 @@ function checkCode(code) {
   apiCall('checkCode', { code: code }).then(function (r) {
     store(PENDING, null);
     REG.info = r;
-    if (r.type !== '家庭') { regError('これはスタッフ用のカードです。スタッフは指導者ポータルで登録してください。'); return; }
+    if (r.type !== '家庭') { regError('これはスタッフ用のカードです。スタッフは「ICGRスタッフ」で登録してください。'); return; }
     if (r.deviceFull) { regError('この家庭の端末は登録できる台数がいっぱいです。登録済みの端末の「設定」から、使っていない端末を登録解除してください。'); return; }
     regStep1();
   }).catch(function (e) { store(PENDING, null); regCode(); $('regErr').textContent = e.message; });
