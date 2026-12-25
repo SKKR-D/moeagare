@@ -1259,7 +1259,7 @@ function editStaff(i) {
     '<label class="lbl" for="sRole">権限</label><select id="sRole"><option' + (s.role !== '管理者' ? ' selected' : '') + '>スタッフ</option><option' + (s.role === '管理者' ? ' selected' : '') + '>管理者</option></select>' +
     '<label class="lbl" for="sMail">通知が届かないときのメール' + (s.email ? '（登録済み。変えるときだけ入れる）' : '') + '</label><input type="email" id="sMail" inputmode="email">';
   if (s.id) h += '<div class="card" style="margin-top:14px"><div class="kv"><b>登録コード</b><span style="font-family:monospace;letter-spacing:2px">' + esc(s.code) + '</span></div>' +
-    '<p class="hint">指導者ポータルを開き、このコードを入れると登録できます。</p><button class="btn btn-ghost btn-block" onclick="reissueStaff(\'' + esc(s.id) + '\')">登録コードを再発行</button></div>' +
+    '<p class="hint">「ICGRスタッフ」を開き、このコードを入れると登録できます。</p><button class="btn btn-ghost btn-block" onclick="reissueStaff(\'' + esc(s.id) + '\')">登録コードを再発行</button></div>' +
     '<label class="check"><input type="checkbox" id="sStop" ' + (s.status === '停止' ? 'checked' : '') + '>停止する</label>';
   openModal(s.id ? 'スタッフを直す' : 'スタッフを追加', h, [
     { label: 'やめる' },
