@@ -33,7 +33,7 @@
   <div class="nav-in">
     <button data-tab="list" onclick="go('#list')"><span id="ic-msg"></span>連絡<span class="badge" id="badge" hidden></span></button>
     <button data-tab="docs" onclick="go('#docs')"><span id="ic-doc"></span>資料</button>
-    <button data-tab="events" id="navEvents" onclick="go('#events')" hidden><span id="ic-event"></span>大会</button>
+    <button data-tab="events" id="navEvents" onclick="go('#events')"><span id="ic-event"></span>予定</button>
     <button data-tab="settings" onclick="go('#settings')"><span id="ic-gear"></span>設定</button>
   </div>
 </nav>
@@ -101,7 +101,6 @@ function refreshMe() {
     ME = me;
     storeJson('icgr_me', me);
     $('who').textContent = me.name;
-    $('navEvents').hidden = !me.showEvents;
     setBadge(me.counts.attention);
     keepPushFresh();
     return me;
@@ -156,8 +155,13 @@ function statusChip(s) {
   if (s === '確認済み') return '<span class="chip chip-ok">確認済み</span>';
   return '';
 }
+function audChip(a) { return a ? '<span class="chip chip-gray">' + esc(a) + '</span>' : ''; }
+function classCard() {
+  if (!ME || !ME.cls) return '';
+  return '<div class="card cls-card"><span class="cls-name">' + esc(ME.player) + ' さん</span><b>' + esc(ME.cls).replace(/、/g, '<br>') + '</b></div>';
+}
 function drawList(r) {
-  var h = '';
+  var h = classCard();
   if (r.confirmCount) h += '<div class="banner">確認が必要な連絡が' + r.confirmCount + '件あります</div>';
   if (!r.messages.length) {
     h += '<div class="card empty">まだ連絡はありません。<br>届くと、ここに新しい順に並びます。</div>';
@@ -167,7 +171,7 @@ function drawList(r) {
       var m = r.messages[i];
       h += '<button class="row' + (m.status === '未読' ? ' unread' : '') + '" onclick="go(\'#m=' + esc(m.id) + '\')">' +
         '<span class="row-title">' + (m.urgent ? '<span class="chip chip-urgent">至急</span> ' : '') + esc(m.title) + '</span>' +
-        '<span class="row-meta">' + esc(fmtTime(m.at)) + (m.corrected ? '<span class="chip chip-gray">訂正</span>' : '') + statusChip(m.status) + '</span></button>';
+        '<span class="row-meta">' + esc(fmtTime(m.at)) + audChip(m.audience) + (m.corrected ? '<span class="chip chip-gray">訂正</span>' : '') + statusChip(m.status) + '</span></button>';
     }
     h += '</div>';
   }
@@ -200,7 +204,7 @@ function drawMessage(m) {
   }
   if (m.urgent) h += '<span class="chip chip-urgent">至急</span> ';
   h += '<h2 style="display:inline">' + esc(m.title) + '</h2>';
-  h += '<div class="row-meta" style="margin:8px 0 12px">' + esc(m.sender) + '　' + esc(fmtTime(m.at)) +
+  h += '<div class="row-meta" style="margin:8px 0 12px">' + esc(m.sender) + '　' + esc(fmtTime(m.at)) + audChip(m.audience) +
     (m.corrected ? '<span class="chip chip-gray">訂正（' + esc(fmtTime(m.corrected)) + '）</span>' : '') + '</div>';
   h += '<div class="body-text">' + linkify(m.body) + '</div>';
   if (m.doc) h += '<button class="btn btn-ghost btn-block" style="margin-top:14px" onclick="go(\'#doc=' + esc(m.doc.id) + '\')">資料を見る：' + esc(m.doc.title) + '</button>';
@@ -291,7 +295,7 @@ function drawDocs(r) {
       var tag = dc.replacedAt && withinDays(dc.replacedAt, 7) ? '<span class="chip chip-warn">差し替え</span>' :
         (withinDays(dc.postedAt, 7) ? '<span class="chip chip-theme">新しい資料</span>' : '');
       h += '<button class="row" onclick="go(\'#doc=' + esc(dc.id) + '\')"><span class="row-title">' + esc(dc.title) + '</span>' +
-        '<span class="row-meta">' + esc(fmtDate(dc.replacedAt || dc.postedAt)) + tag + '</span></button>';
+        '<span class="row-meta">' + esc(fmtDate(dc.replacedAt || dc.postedAt)) + audChip(dc.audience) + tag + '</span></button>';
     }
     h += '</div>';
   }
@@ -340,11 +344,42 @@ function showDoc(id) {
   }).catch(function (e) { if (!e.auth) view('<div class="card empty">' + esc(e.message) + '</div>'); });
 }
 
-/* ===== P6 大会（第２段階で写真・結果） ===== */
+/* ===== P6 予定（強化事業）。写真・結果は第２段階でここに足す ===== */
 function showEvents() {
   CURRENT = 'events';
-  setChrome('大会', { tab: 'events' });
-  view('<div class="card empty">公開されている大会はまだありません。</div>');
+  setChrome('予定', { tab: 'events' });
+  var cached = storeJson('icgr_plan');
+  if (cached) drawPlan(cached); else loading();
+  api('listEvents').then(function (r) { storeJson('icgr_plan', r); if (CURRENT === 'events') drawPlan(r); })
+    .catch(function (e) { if (!cached && !e.auth) view('<div class="card empty">' + esc(e.message) + '</div>'); });
+}
+// 同じ月なら「1月30日（土）〜31日（日）」
+function planDate(e) {
+  if (e.end === e.start) return fmtDate(e.start);
+  var to = fmtDate(e.end);
+  return fmtDate(e.start) + '〜' + (e.end.slice(0, 7) === e.start.slice(0, 7) ? to.slice(to.indexOf('月') + 1) : to);
+}
+function planRow(e) {
+  var p = e.part || {};
+  var h = '<div class="plan"><div class="plan-top"><span class="plan-date">' + esc(planDate(e)) + '</span>' +
+    (p.label ? '<span class="part ' + (p.state === 'yes' ? 'part-yes' : 'part-no') + '">' + esc(p.label) + '</span>' : '') + '</div>' +
+    '<div class="plan-name">' + esc(e.name) + '</div>';
+  if (e.place) h += '<div class="plan-sub">会場：' + esc(e.place) + '</div>';
+  if (e.note) h += '<div class="plan-sub">' + esc(e.note) + '</div>';
+  if (p.who) h += '<div class="plan-who">' + esc(p.who) + '</div>';
+  return h + '</div>';
+}
+function drawPlan(r) {
+  if (!r.events || !r.events.length) { view('<div class="card empty">まだ予定はありません。</div>'); return; }
+  var next = '', past = '';
+  for (var i = 0; i < r.events.length; i++) {
+    if (r.events[i].end < r.today) past = planRow(r.events[i]) + past; else next += planRow(r.events[i]);
+  }
+  var h = classCard();
+  h += next ? '<div class="list">' + next + '</div>' : '<div class="card empty">これからの予定はありません。</div>';
+  h += '<p class="hint">日時や会場は変わることがあります。くわしくは「資料」の最新のスケジュールを見てください。</p>';
+  if (past) h += '<details><summary>終わった事業</summary><div style="padding:0">' + past + '</div></details>';
+  view(h);
 }
 
 /* ===== P8 設定 ===== */

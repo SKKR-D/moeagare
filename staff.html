@@ -320,7 +320,7 @@ function drawCompose() {
   if (C.targetType === 'タグ') {
     h += '<div class="pick">';
     for (var t = 0; t < INFO.tags.length; t++) h += '<button class="' + (C.tags.indexOf(INFO.tags[t].id) >= 0 ? 'on' : '') + '" onclick="toggleTag(\'' + esc(INFO.tags[t].id) + '\')">' + esc(INFO.tags[t].name) + '</button>';
-    h += '</div><p class="hint">選んだタグを<b>すべて</b>持つ家庭に届きます（「男子」と「A」で男子A）。</p>';
+    h += '</div><p class="hint">選んだタグを<b>すべて</b>持つ家庭に届きます（「男子」と「A」で男子A）。Ａ・Ｂを保護者に公開したあとは、保護者の画面に「Ａの選手へ」のように出ます。</p>';
   }
   if (C.targetType === '家庭') {
     h += '<div class="fam-pick">';
@@ -721,15 +721,21 @@ function showEvents() {
       for (var i = 0; i < EVENTS.length; i++) {
         var e = EVENTS[i];
         h += '<button class="row" onclick="' + (ME.admin ? 'editEvent(' + i + ')' : '') + '"><span class="row-title">' + esc(e.name) + '</span><span class="row-meta">' +
-          esc(fmtDate(e.start)) + (e.end && e.end !== e.start ? '〜' + esc(fmtDate(e.end)) : '') + (e.place ? '　' + esc(e.place) : '') + '</span></button>';
+          esc(fmtDate(e.start)) + (e.end && e.end !== e.start ? '〜' + esc(fmtDate(e.end)) : '') + (e.place ? '　' + esc(e.place) : '') + '<span class="chip chip-gray">参加：' + esc(evWho(e.tags)) + '</span></span></button>';
       }
       h += '</div>';
     }
     view(h);
   }).catch(failView);
 }
+function evWho(tags) {
+  if (!tags.length) return '全員';
+  var n = [];
+  for (var i = 0; i < INFO.tags.length; i++) if (tags.indexOf(INFO.tags[i].id) >= 0) n.push(INFO.tags[i].name);
+  return n.join('・');
+}
 function editEvent(i) {
-  var e = i === null ? { id: '', name: '', start: '', end: '', place: '', tags: [], scoreId: '' } : EVENTS[i];
+  var e = i === null ? { id: '', name: '', start: '', end: '', place: '', tags: [], scoreId: '', note: '' } : EVENTS[i];
   var tags = e.tags.slice();
   window.__evTags = tags;
   var tg = '';
@@ -738,12 +744,14 @@ function editEvent(i) {
     '<div class="grid2"><div><label class="lbl" for="eStart">始まる日</label><input type="date" id="eStart" value="' + esc(String(e.start).replace(/\//g, '-')) + '"></div>' +
     '<div><label class="lbl" for="eEnd">終わる日</label><input type="date" id="eEnd" value="' + esc(String(e.end).replace(/\//g, '-')) + '"></div></div>' +
     '<label class="lbl" for="ePlace">会場</label><input type="text" id="ePlace" value="' + esc(e.place) + '">' +
-    '<label class="lbl">参加するチーム（タグ）</label><div class="pick">' + tg + '</div>' +
+    '<label class="lbl">参加する選手（タグ）</label><div class="pick">' + tg + '</div>' +
+    '<p class="hint">何も選ばなければ全員参加です。Ａだけが参加する事業は「A」を選ぶと、保護者の「予定」に「参加」「今回は参加なし」と出ます。</p>' +
+    '<label class="lbl" for="eNote">保護者の画面に出す補足（なくてもよい）</label><input type="text" id="eNote" value="' + esc(e.note || '') + '" placeholder="例：女子は２月13日、男子は２月14日">' +
     '<label class="lbl" for="eScore">スコアシステムの大会ID（あとで入れてもよい）</label><input type="text" id="eScore" value="' + esc(e.scoreId) + '">', [
     { label: 'やめる' },
     { label: '保存', cls: 'btn-primary', fn: function (b) {
       busy(b, true);
-      api('adminSaveEvent', { id: e.id, name: $('eName').value, start: $('eStart').value, end: $('eEnd').value, place: $('ePlace').value, tags: window.__evTags, scoreId: $('eScore').value })
+      api('adminSaveEvent', { id: e.id, name: $('eName').value, start: $('eStart').value, end: $('eEnd').value, place: $('ePlace').value, tags: window.__evTags, note: $('eNote').value, scoreId: $('eScore').value })
         .then(function () { closeModal(); toast('保存しました'); showEvents(); }).catch(function (er) { busy(b, false); modalError(er.message); });
     } }
   ]);
@@ -1105,7 +1113,7 @@ function showFamilies() {
   }).catch(failView);
 }
 function editFamily(i) {
-  var f = i === null ? { id: '', name: '', playerId: '', gender: '', tags: [], status: '利用中', memo: '', code: '' } : FAMS.families[i];
+  var f = i === null ? { id: '', name: '', playerId: '', gender: '', tags: [], status: '利用中', memo: '', code: '', classText: '' } : FAMS.families[i];
   window.__famTags = f.tags.slice();
   var tg = '';
   for (var t = 0; t < FAMS.tags.length; t++) {
@@ -1118,6 +1126,7 @@ function editFamily(i) {
     '<label class="lbl" for="fGender">男子・女子</label><select id="fGender"><option value="">選ぶ</option><option' + (f.gender === '男子' ? ' selected' : '') + '>男子</option><option' + (f.gender === '女子' ? ' selected' : '') + '>女子</option></select>' +
     '<p class="hint">「男子」「女子」のタグは自動で付きます。</p>' +
     (tg ? '<label class="lbl">タグ</label><div class="pick">' + tg + '</div>' : '') +
+    '<label class="lbl" for="fClass">区分の表示（きょうだいでＡとＢに分かれたときだけ）</label><input type="text" id="fClass" value="' + esc(f.classText || '') + '" placeholder="例：一郎さん：強化指定選手Ａ、二郎さん：強化指定選手Ｂ">' +
     '<label class="lbl" for="fPid">選手ID（スコアシステムと合わせるとき）</label><input type="text" id="fPid" value="' + esc(f.playerId) + '">' +
     '<label class="lbl" for="fMemo">メモ（スタッフだけが見る）</label><input type="text" id="fMemo" value="' + esc(f.memo) + '">';
   if (f.id) {
@@ -1133,7 +1142,7 @@ function editFamily(i) {
       var g = $('fGender').value;
       var tags = window.__famTags.filter(function (id) { var n = tagName(id); return n !== '男子' && n !== '女子'; });
       busy(b, true);
-      api('adminSaveFamily', { id: f.id, name: $('fName').value, gender: g, tags: tags, playerId: $('fPid').value, memo: $('fMemo').value, status: $('fStop') && $('fStop').checked ? '停止' : '利用中' })
+      api('adminSaveFamily', { id: f.id, name: $('fName').value, gender: g, tags: tags, playerId: $('fPid').value, memo: $('fMemo').value, classText: $('fClass').value, status: $('fStop') && $('fStop').checked ? '停止' : '利用中' })
         .then(function () { closeModal(); toast('保存しました'); showFamilies(); }).catch(function (e) { busy(b, false); modalError(e.message); });
     } }
   ]);
@@ -1316,7 +1325,7 @@ function showTags() {
   loading();
   loadFams().then(function (r) {
     if (CURRENT !== 'a-tags') return;
-    var h = '<div class="list">';
+    var h = classPanel(r) + '<div class="list">';
     for (var i = 0; i < r.tags.length; i++) {
       var t = r.tags[i], n = 0;
       for (var j = 0; j < r.families.length; j++) if (r.families[j].tags.indexOf(t.id) >= 0) n++;
@@ -1324,6 +1333,40 @@ function showTags() {
     }
     view(h + '</div><p class="hint">AとBは最終選考会のあとに付けます。タグを押すと、まとめて付け外しできます。</p>');
   }).catch(failView);
+}
+// Ａ・Ｂを保護者の画面に出すかどうか。決定通知が渡ってから公開する
+function classPanel(r) {
+  var c = { '男子': { A: 0, B: 0 }, '女子': { A: 0, B: 0 } }, none = [], names = {};
+  for (var i = 0; i < r.tags.length; i++) names[r.tags[i].id] = r.tags[i].name === 'Ａ' ? 'A' : (r.tags[i].name === 'Ｂ' ? 'B' : r.tags[i].name);
+  for (var j = 0; j < r.families.length; j++) {
+    var f = r.families[j];
+    if (f.status === '停止') continue;
+    var a = false, b = false;
+    for (var k = 0; k < f.tags.length; k++) { if (names[f.tags[k]] === 'A') a = true; if (names[f.tags[k]] === 'B') b = true; }
+    if (c[f.gender]) { if (a) c[f.gender].A++; if (b) c[f.gender].B++; }
+    if (!a && !b) none.push(f.name);
+  }
+  var h = '<div class="card"><h2>Ａ・Ｂを保護者の画面に出す</h2>' +
+    '<p>' + (r.classOpen ? '<span class="chip chip-ok">公開中</span>　' + esc(fmtTime(r.classOpen)) + ' から' : '<span class="chip chip-warn">まだ出していません</span>') + '</p>' +
+    '<div class="kv"><b>男子</b><span>Ａ ' + c['男子'].A + '家庭　Ｂ ' + c['男子'].B + '家庭</span></div>' +
+    '<div class="kv"><b>女子</b><span>Ａ ' + c['女子'].A + '家庭　Ｂ ' + c['女子'].B + '家庭</span></div>' +
+    (none.length ? '<p class="hint">ＡもＢも付いていない家庭：' + none.length + '家庭</p>' : '');
+  if (r.classOpen) h += '<button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="setClassOpen(false)">公開をやめる</button>';
+  else h += '<p class="hint">決定通知が保護者に渡ってから押してください。押すまでは、保護者の画面にＡ・Ｂは出ません。</p>' +
+    '<button class="btn btn-primary btn-block" style="margin-top:10px" ' + (none.length ? 'disabled ' : '') + 'onclick="setClassOpen(true)">保護者の画面に出す</button>';
+  return h + '</div>';
+}
+function setClassOpen(on) {
+  openModal(on ? 'Ａ・Ｂを保護者の画面に出しますか' : '公開をやめますか',
+    on ? '<p>各家庭の画面に、自分の子の区分が出ます（ほかの家庭の区分は出ません）。</p><p>「' + esc(FAMS.className.A) + '」<br>「' + esc(FAMS.className.B) + '」</p><p>決定通知は、もう渡っていますか。</p>' :
+      '<p>保護者の画面から、Ａ・Ｂの表示が消えます。すでに見た家庭には伝わっています。</p>', [
+    { label: 'やめる' },
+    { label: on ? '出す' : '公開をやめる', cls: 'btn-primary', fn: function (b) {
+      busy(b, true);
+      api('adminClassOpen', { open: on }).then(function () { closeModal(); toast(on ? '保護者の画面に出しました' : '公開をやめました'); showTags(); })
+        .catch(function (e) { busy(b, false); modalError(e.message); });
+    } }
+  ]);
 }
 function editTag(i) {
   var t = i === null ? { id: '', name: '', desc: '', order: '' } : FAMS.tags[i];

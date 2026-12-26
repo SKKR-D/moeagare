@@ -138,3 +138,18 @@ details > div { padding: 0 16px 14px; }
 .ss-bar button { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 8px 10px; margin-left: 6px; font-size: 14px; }
 .ss-left, .ss-right { position: absolute; top: 0; bottom: 64px; width: 35%; z-index: 1; }
 .ss-left { left: 0; } .ss-right { right: 0; }
+
+/* 区分（Ａ・Ｂ）と予定 */
+.cls-card { padding: 12px 16px; border-left: 6px solid var(--theme); }
+.cls-card .cls-name { display: block; font-size: 15px; color: var(--muted); }
+.cls-card b { font-size: 18px; line-height: 1.4; }
+.plan { padding: 14px 16px; border-top: 1px solid var(--line); }
+.plan:first-child { border-top: 0; }
+.plan-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.plan-date { font-size: 15px; color: var(--muted); font-weight: 700; }
+.part { flex: none; font-size: 15px; font-weight: 700; border-radius: 10px; padding: 3px 10px; white-space: nowrap; }
+.part-yes { background: var(--theme); color: #fff; }
+.part-no { background: #fff; color: var(--muted); border: 1.5px solid var(--field); }
+.plan-name { font-weight: 700; font-size: 18px; margin-top: 4px; }
+.plan-sub { font-size: 15px; }
+.plan-who { font-size: 15px; color: var(--muted); margin-top: 2px; }

@@ -16,14 +16,14 @@ var MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 var SHEETS = {
   '設定': ['項目', '値', '説明'],
   '家庭': ['家庭ID', '選手名', '選手ID', '性別', '登録コード', 'コード状態', '追加用コード', '追加用コードの期限',
-         '通知メール', '同意日時', '同意文の版', '登録日時', '状態', 'メモ'],
+         '通知メール', '同意日時', '同意文の版', '登録日時', '状態', 'メモ', '区分の表示'],
   '端末': ['端末ID', '種別', '持ち主ID', '端末の名前', '端末キー', 'プッシュ用トークン', '通知', '開き方',
          '登録日時', '最終利用日時', '状態'],
   'スタッフ': ['スタッフID', '氏名', '権限', '登録コード', '通知メール', '状態'],
   'タグ': ['タグID', 'タグ名', '説明', '並び順'],
   'タグ割当': ['タグID', '家庭ID'],
   '大会': ['大会ID', '大会名', '開始日', '終了日', '会場', '対象タグ', 'スコア大会ID', '写真フォルダID',
-         '写真の公開', '結果の公開', '結果の範囲', '保護者メニューに出した日時', '更新日時', '更新者'],
+         '写真の公開', '結果の公開', '結果の範囲', '保護者メニューに出した日時', '更新日時', '更新者', '保護者への補足'],
   '連絡': ['連絡ID', '起票', '送信者ID', '対象種別', '対象', '件名', '本文', '資料ID', '大会ID', '確認ボタン',
          '至急', '送信予定日時', '送信日時', '訂正日時', '状態'],
   '配信': ['連絡ID', '家庭ID', '通知方法', 'プッシュ結果', 'プッシュ日時', 'メール送信日時', '既読日時', '確認日時',
@@ -52,7 +52,12 @@ var DEFAULT_SETTINGS = [
   ['ポータルURL', '', '保護者ポータルを開いたときに自動で入る'],
   ['写真フォルダID', '', '資料・写真を保存するDriveフォルダ（setupで作る）'],
   ['資料メールの送り元', 'sakakura0320@gmail.com', 'このアドレスから届いたPDF付きメールを資料に載せる。件名かファイル名に「通信」「予定（スケジュール・日程）」「参加計画」「要項」のどれかを入れる（複数のアドレスは「,」で区切る）'],
-  ['通信の名前', 'R08_選抜通信', '取り込んだ通信の題名。後ろに01、02…と番号を付ける']
+  ['通信の名前', 'R08_選抜通信', '取り込んだ通信の題名。後ろに01、02…と番号を付ける'],
+  ['Ａ・Ｂの公開', '', '公開した日時。空欄の間は、保護者の画面にＡ・Ｂを出さない（ICGRスタッフの「タグ」で切り替える）'],
+  ['区分Ａの名前', '岩手県代表選手（強化指定選手Ａ）', '保護者の画面に出す区分の名前。決定通知とそろえる'],
+  ['区分Ｂの名前', '強化指定選手Ｂ', '保護者の画面に出す区分の名前。決定通知とそろえる'],
+  ['参加の表示', '参加', '予定の画面で、参加する選手の家庭に出す言葉'],
+  ['参加しないときの表示', '今回は参加なし', '予定の画面で、参加しない選手の家庭に出す言葉']
 ];
 
 var DEFAULT_TAGS = [['男子', '男子の家庭'], ['女子', '女子の家庭'], ['A', 'Aチーム'], ['B', 'Bチーム']];
@@ -262,6 +267,7 @@ function route(req) {
   if (act === 'adminBulkStaff') return adminBulkStaff(u, d);
   if (act === 'adminSaveTag') return adminSaveTag(u, d);
   if (act === 'adminAssignTag') return adminAssignTag(u, d);
+  if (act === 'adminClassOpen') return adminClassOpen(u, d);
   if (act === 'adminSaveTemplate') return adminSaveTemplate(u, d);
   if (act === 'adminSaveEvent') return adminSaveEvent(u, d);
   if (act === 'adminLog') return adminLog();
@@ -451,6 +457,8 @@ function me(u) {
     res.counts = { attention: list.attention };
     res.showEvents = false; // 大会メニューは第２段階で（写真・結果を初めて公開したときから出す）
     res.email = maskEmail(u.family['通知メール']);
+    res.player = u.family['選手名'];
+    res.cls = classNameFor_(u.family, familyTagMap()[u.family['家庭ID']] || []);
   } else {
     res.counts = { inbox: countInbox() };
     res.night = { from: parseInt(setting('夜の時間の始まり'), 10), to: parseInt(setting('夜の時間の終わり'), 10), sendAt: parseInt(setting('予約の送信時刻'), 10) };
@@ -591,6 +599,109 @@ function describeTarget(type, target) {
   return '全家庭';
 }
 
+/* ================= Ａ・Ｂの区分（保護者の画面に出す分） ================= */
+// 保護者に見せるのは「男子・女子・Ａ・Ｂ」だけ。ほかのタグの名前は出さない。
+// Ａ・Ｂは、設定「Ａ・Ｂの公開」が入るまで出さない（決定通知が渡る前に画面で分からないようにする）
+
+function classOpen_() { return !!setting('Ａ・Ｂの公開'); }
+
+// タグID → 'A'／'B'／'男子'／'女子'／''（そのほか）
+function tagKinds_() {
+  var rows = readTable('タグ'), map = {};
+  for (var i = 0; i < rows.length; i++) {
+    var n = String(rows[i]['タグ名']).trim();
+    map[rows[i]['タグID']] = n === 'A' || n === 'Ａ' ? 'A' : (n === 'B' || n === 'Ｂ' ? 'B' : (n === '男子' || n === '女子' ? n : ''));
+  }
+  return map;
+}
+
+function kindsOf_(ids) {
+  var map = tagKinds_(), k = { A: false, B: false, '男子': false, '女子': false, other: false };
+  for (var i = 0; i < ids.length; i++) { if (map[ids[i]]) k[map[ids[i]]] = true; else k.other = true; }
+  return k;
+}
+
+// 「男子のＡの選手」「Ａの選手」「女子の選手」。だれのことか書けないときは ''
+function whoText_(k) {
+  if (k.other) return '';
+  var g = k['男子'] !== k['女子'] ? (k['男子'] ? '男子' : '女子') : '';
+  var c = k.A !== k.B ? (k.A ? 'Ａ' : 'Ｂ') : '';
+  if (!g && !c) return '';
+  return (g ? g + 'の' : '') + (c ? c + 'の' : '') + '選手';
+}
+
+// その家庭の区分の名前。きょうだいで違うときは、家庭の「区分の表示」に書いた文を出す
+function classNameFor_(fam, mine) {
+  if (!classOpen_()) return '';
+  if (fam['区分の表示']) return fam['区分の表示'];
+  var k = kindsOf_(mine);
+  if (k.A === k.B) return '';
+  return setting(k.A ? '区分Ａの名前' : '区分Ｂの名前');
+}
+
+// 連絡・資料に付ける「だれへ」。個別の連絡や、書けない宛先は ''
+function audienceFor_(type, target) {
+  if (type === '家庭') return '';
+  var ids = splitList(target);
+  if (type !== 'タグ' || !ids.length) return '全員へ';
+  var k = kindsOf_(ids);
+  if ((k.A || k.B) && !classOpen_()) return '';
+  var w = whoText_(k);
+  return w ? w + 'へ' : '';
+}
+
+// 予定に出す「参加」「今回は参加なし」。事業のタグは、男女・Ａ／Ｂのそれぞれで、どれかに当てはまれば参加
+function partFor_(ev, mine) {
+  var ids = splitList(ev['対象タグ']);
+  var yes = { state: 'yes', label: setting('参加の表示'), who: '' };
+  if (!ids.length) return yes;
+  var k = kindsOf_(ids), m = kindsOf_(mine);
+  if ((k.A || k.B) && k.A !== k.B && !classOpen_()) return { state: 'wait', label: '', who: '参加する選手は、最終選考会の決定通知のあとにここに出ます' };
+  var ok = true, i;
+  if ((k['男子'] || k['女子']) && !((k['男子'] && m['男子']) || (k['女子'] && m['女子']))) ok = false;
+  if (k.A !== k.B) {
+    if (!m.A && !m.B) return { state: 'wait', label: '', who: '参加する選手は、スタッフに確かめてください' };
+    if (!((k.A && m.A) || (k.B && m.B))) ok = false;
+  }
+  if (k.other) {
+    var map = tagKinds_();
+    for (i = 0; i < ids.length; i++) if (!map[ids[i]] && mine.indexOf(ids[i]) < 0) ok = false;
+  }
+  var w = whoText_(k);
+  return { state: ok ? 'yes' : 'no', label: setting(ok ? '参加の表示' : '参加しないときの表示'),
+    who: w ? 'この事業は、' + w + 'が参加します' : (k.other ? 'この事業は、一部の選手が参加します' : '') };
+}
+
+// 保護者の「予定」：強化事業を日付の順に
+function planFor_(u) {
+  var rows = readTable('大会'), mine = familyTagMap()[u.family['家庭ID']] || [], list = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r['開始日']) continue;
+    list.push({ id: r['大会ID'], name: r['大会名'], start: r['開始日'], end: r['終了日'] || r['開始日'], place: r['会場'], note: r['保護者への補足'], part: partFor_(r, mine) });
+  }
+  list.sort(function (a, b) { return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
+  return { events: list, today: today(), cls: classNameFor_(u.family, mine) };
+}
+
+// Ａ・Ｂを保護者の画面に出す・しまう（管理者）。出す前に、付け忘れを確かめる
+function adminClassOpen(u, d) {
+  if (d.open) {
+    var fams = readTable('家庭'), tagsOf = familyTagMap(), none = [], both = [];
+    for (var i = 0; i < fams.length; i++) {
+      if (fams[i]['状態'] === '停止') continue;
+      var k = kindsOf_(tagsOf[fams[i]['家庭ID']] || []);
+      if (!k.A && !k.B) none.push(fams[i]['選手名']);
+      if (k.A && k.B && !fams[i]['区分の表示']) both.push(fams[i]['選手名']);
+    }
+    if (none.length) fail('ＡもＢも付いていない家庭があります：' + none.join('、'));
+    if (both.length) fail('ＡとＢの両方が付いている家庭は、「家庭」で「区分の表示」を入れてください：' + both.join('、'));
+  }
+  setSetting('Ａ・Ｂの公開', d.open ? nowStr() : '');
+  log_(u.staff['氏名'], d.open ? 'Ａ・Ｂを保護者に公開' : 'Ａ・Ｂの公開をやめる', '', '');
+  return { classOpen: setting('Ａ・Ｂの公開') };
+}
+
 /* ================= 保護者：連絡 ================= */
 
 function listMessages(u) {
@@ -622,7 +733,7 @@ function listMessages(u) {
     list.push({
       id: m['連絡ID'], fromFamily: m['起票'] === '家庭', title: m['起票'] === '家庭' ? 'スタッフへの連絡：' + m['件名'] : m['件名'],
       at: m['送信日時'], corrected: m['訂正日時'], urgent: m['至急'] === '1' && open, status: status,
-      needConfirm: needConfirm
+      needConfirm: needConfirm, audience: m['起票'] === '家庭' ? '' : audienceFor_(m['対象種別'], m['対象'])
     });
   }
   list.sort(function (a, b) {
@@ -660,7 +771,8 @@ function getMessage(u, d) {
   return {
     id: m['連絡ID'], fromFamily: m['起票'] === '家庭', title: m['件名'], body: m['本文'], at: m['送信日時'], corrected: m['訂正日時'],
     urgent: m['至急'] === '1', needConfirmButton: m['確認ボタン'] === '1', confirmedAt: dl['確認日時'],
-    sender: m['起票'] === '家庭' ? displayName(u) : setting('送信者の表示'), doc: doc, posts: posts
+    sender: m['起票'] === '家庭' ? displayName(u) : setting('送信者の表示'), doc: doc, posts: posts,
+    audience: m['起票'] === '家庭' ? '' : audienceFor_(m['対象種別'], m['対象'])
   };
 }
 
@@ -1097,6 +1209,7 @@ function listDocs(u) {
     var item = { id: r['資料ID'], title: r['題名'], category: r['分類'], eventId: r['大会ID'], eventName: ev ? ev['大会名'] : '',
       eventDate: ev ? ev['開始日'] : '', kind: r['URL'] ? 'リンク' : 'ファイル', url: r['URL'], postedAt: r['掲載日'], replacedAt: r['差し替え日時'] };
     if (u.type === 'スタッフ') { item.target = describeTarget(r['対象種別'], r['対象']); item.targetType = r['対象種別']; item.targetIds = splitList(r['対象']); item.by = names[r['登録者']] || ''; }
+    else item.audience = audienceFor_(r['対象種別'], r['対象']);
     list.push(item);
   }
   return { docs: list };
@@ -1213,14 +1326,15 @@ function eventList(forFamily) {
     var r = rows[i];
     if (forFamily && r['写真の公開'] !== '保護者に公開' && r['結果の公開'] !== '保護者に公開') continue;
     list.push({ id: r['大会ID'], name: r['大会名'], start: r['開始日'], end: r['終了日'], place: r['会場'], tags: splitList(r['対象タグ']),
-      scoreId: r['スコア大会ID'], photo: r['写真の公開'] || 'スタッフのみ', result: r['結果の公開'] || 'スタッフのみ', range: r['結果の範囲'] || '自分の子の試合' });
+      scoreId: r['スコア大会ID'], photo: r['写真の公開'] || 'スタッフのみ', result: r['結果の公開'] || 'スタッフのみ', range: r['結果の範囲'] || '自分の子の試合', note: r['保護者への補足'] || '' });
   }
   list.sort(function (a, b) { return a.start < b.start ? 1 : (a.start > b.start ? -1 : 0); });
   return list;
 }
 
 function listEvents(u) {
-  return { events: eventList(u.type === '家庭') };
+  if (u.type === '家庭') return planFor_(u);
+  return { events: eventList(false) };
 }
 
 /* ================= 記録写真（いまはスタッフだけが見る） ================= */
@@ -1407,13 +1521,13 @@ function adminListFamilies() {
     var f = fams[i];
     list.push({ id: f['家庭ID'], name: f['選手名'], playerId: f['選手ID'], gender: f['性別'], code: fmtCode(f['登録コード']),
       registered: !!f['登録日時'], devices: cnt[f['家庭ID']] || 0, push: !!push[f['家庭ID']], email: !!f['通知メール'],
-      tags: tagsOf[f['家庭ID']] || [], status: f['状態'] || '利用中', memo: f['メモ'] });
+      tags: tagsOf[f['家庭ID']] || [], status: f['状態'] || '利用中', memo: f['メモ'], classText: f['区分の表示'] || '' });
   }
   list.sort(function (a, b) {
     if (a.registered !== b.registered) return a.registered ? 1 : -1;
     return a.id < b.id ? -1 : 1;
   });
-  return { families: list, tags: tagList(), limit: deviceLimit() };
+  return { families: list, tags: tagList(), limit: deviceLimit(), classOpen: setting('Ａ・Ｂの公開'), className: { A: setting('区分Ａの名前'), B: setting('区分Ｂの名前') } };
 }
 
 function adminSaveFamily(u, d) {
@@ -1425,6 +1539,7 @@ function adminSaveFamily(u, d) {
   var id;
   try {
     var f = { '選手名': name, '選手ID': String(d.playerId || '').trim(), '性別': gender, 'メモ': String(d.memo || ''), '状態': d.status === '停止' ? '停止' : '利用中' };
+    if (d.classText !== undefined) f['区分の表示'] = String(d.classText || '').trim();
     if (d.id) {
       var cur = findBy('家庭', '家庭ID', d.id);
       if (!cur) fail('この家庭が見つかりません。');
@@ -1626,6 +1741,7 @@ function adminSaveEvent(u, d) {
   var end = String(d.end || '').replace(/-/g, '/') || start;
   var f = { '大会名': name, '開始日': start, '終了日': end, '会場': String(d.place || ''), '対象タグ': joinList(d.tags),
     'スコア大会ID': String(d.scoreId || ''), '更新日時': nowStr(), '更新者': u.id };
+  if (d.note !== undefined) f['保護者への補足'] = String(d.note || '').trim();
   if (d.id) {
     var cur = findBy('大会', '大会ID', d.id);
     if (!cur) fail('この大会が見つかりません。');
