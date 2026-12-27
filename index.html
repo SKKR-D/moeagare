@@ -50,6 +50,14 @@
 <script>
 /* ===== 保護者ポータル（P0〜P9） ===== */
 var KEY = 'icgr_key';
+// 保護者に配るのはA4の用紙。サーバーからのエラーの「カード」は、保護者の画面では「用紙」と出す
+var apiCallBase = apiCall;
+apiCall = function (action, data, k) {
+  return apiCallBase(action, data, k).catch(function (e) {
+    e.message = String(e.message).replace(/登録カード/g, '登録の用紙').replace(/カード/g, '用紙');
+    throw e;
+  });
+};
 var PENDING = 'icgr_pending_code';
 var BROWSER_MODE = 'icgr_browser_mode';
 var ME = null;
@@ -471,7 +479,7 @@ function addFamilyDevice() {
   }).catch(function (e) { toast(e.message, true); });
 }
 function removeDev(id, self) {
-  openModal('登録を解除しますか', '<p>' + (self ? 'この端末では、もう一度カードのQRで登録するまで使えなくなります。' : 'その端末では、もう一度登録するまで使えなくなります。') + '</p>', [
+  openModal('登録を解除しますか', '<p>' + (self ? 'この端末では、もう一度、登録の用紙のQRで登録するまで使えなくなります。' : 'その端末では、もう一度登録するまで使えなくなります。') + '</p>', [
     { label: 'やめる' },
     { label: '登録解除', cls: 'btn-danger', fn: function (b) {
       busy(b, true);
@@ -508,7 +516,7 @@ function showHelp() {
     '<p>２　届かないときは、スマホの「設定」→「通知」で、ICGR連絡（またはブラウザ）の通知が許可されているか確かめてください。</p>' +
     '<p>３　iPhoneは、ホーム画面のアイコンから開いたときだけ通知が届きます。</p><p>通知が届かなかった連絡は、19時ごろにメールでもお知らせします。</p></div></details>' +
     '<details><summary>スマホを買い替える</summary><div><p>古いスマホで「設定」→「家族の端末を追加」を押し、出てきたQRを新しいスマホで読みます。新しいスマホで使えるようになったら、古いスマホを「登録解除」してください。</p>' +
-    '<p>古いスマホがないときは、登録カードのQRで登録し直してください。カードもないときは、スタッフに連絡してください。</p></div></details>' +
+    '<p>古いスマホがないときは、登録の用紙のQRで登録し直してください。用紙もないときは、スタッフに連絡してください。</p></div></details>' +
     '<details><summary>家族も使いたい</summary><div><p>「設定」→「家族の端末を追加」で出るQRを、家族のスマホのカメラで読みます。同意はやり直さなくてかまいません。１家庭で' + 3 + '台まで登録できます。</p></div></details>' +
     '<details><summary>ホーム画面への追加のしかた</summary><div><p><b>iPhone</b></p>' + addHomeSteps() +
     '<p style="margin-top:10px"><b>Android</b></p><p>Chromeの右上の「︙」を押し、「ホーム画面に追加」（または「アプリをインストール」）を選びます。</p></div></details>' +
@@ -548,17 +556,17 @@ function regAddHome() {
   regChrome('はじめに');
   view('<div class="card"><p class="big-q">はじめに、ホーム画面に追加してください</p>' +
     '<p>iPhoneは、ホーム画面に追加して開いたときだけ通知が届きます。</p>' + addHomeSteps() +
-    '<p style="margin-top:12px">ホーム画面の「ICGR連絡」から開くと、カードのQRを読む画面になります。</p></div>' +
+    '<p style="margin-top:12px">ホーム画面の「ICGR連絡」から開くと、用紙のQRを読む画面になります。</p></div>' +
     '<button class="link" onclick="store(\'' + BROWSER_MODE + '\',\'1\');regCode()">ホーム画面に追加しないで使う（知らせはメールで届きます）</button>');
 }
 function regCode() {
   regChrome('登録');
   var pc = pendingCode();
   if (pc) { checkCode(pc); return; }
-  view('<div class="card"><p class="big-q">登録カードのQRを読んでください</p>' +
-    '<button class="btn btn-primary btn-block" id="scanBtn" onclick="regScan()">カードのQRを読む</button>' +
+  view('<div class="card"><p class="big-q">用紙のQRを読んでください</p>' +
+    '<button class="btn btn-primary btn-block" id="scanBtn" onclick="regScan()">用紙のQRを読む</button>' +
     '<div id="scanArea" hidden style="margin-top:12px"><video class="scan" id="scanVideo" muted></video><button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="stopScan();regCode()">読むのをやめる</button></div>' +
-    '<label class="lbl" for="codeIn" style="margin-top:20px">または、カードのコードを入れる</label>' +
+    '<label class="lbl" for="codeIn" style="margin-top:20px">または、用紙の登録コードを入れる</label>' +
     '<input type="text" id="codeIn" class="code-input" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH" maxlength="9" oninput="this.value=codeFormat(this.value)">' +
     '<button class="btn btn-ghost btn-block" style="margin-top:10px" id="codeBtn" onclick="checkCode($(\'codeIn\').value)">次へ</button><div class="err" id="regErr"></div></div>');
 }
@@ -572,7 +580,7 @@ function checkCode(code) {
   apiCall('checkCode', { code: code }).then(function (r) {
     store(PENDING, null);
     REG.info = r;
-    if (r.type !== '家庭') { regError('これはスタッフ用のカードです。スタッフは「ICGRスタッフ」で登録してください。'); return; }
+    if (r.type !== '家庭') { regError('これはスタッフ用のQRです。スタッフは「ICGRスタッフ」で登録してください。'); return; }
     if (r.deviceFull) { regError('この家庭の端末は登録できる台数がいっぱいです。登録済みの端末の「設定」から、使っていない端末を登録解除してください。'); return; }
     regStep1();
   }).catch(function (e) { store(PENDING, null); regCode(); $('regErr').textContent = e.message; });
@@ -586,7 +594,7 @@ function regStep1() {
 }
 function regWrong() {
   setDock('');
-  view('<div class="card"><p class="big-q">カードの選手名を確かめてください</p><p>カードとちがう選手名が出たときは、スタッフにお知らせください。</p>' +
+  view('<div class="card"><p class="big-q">用紙の選手名を確かめてください</p><p>用紙とちがう選手名が出たときは、スタッフにお知らせください。</p>' +
     '<button class="btn btn-ghost btn-block" onclick="regCode()">最初にもどる</button></div>');
 }
 function regStep2() {

@@ -177,7 +177,7 @@ function refreshPushToken(onForeground) {
 var SCAN = null;
 function startScan(videoEl, onCode, onError) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof jsQR === 'undefined') {
-    onError('この端末ではカメラで読めません。カードのコードを入れてください。');
+    onError('この端末ではカメラで読めません。登録コードを入れてください。');
     return;
   }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (stream) {
@@ -205,7 +205,7 @@ function startScan(videoEl, onCode, onError) {
     };
     tick();
   }).catch(function () {
-    onError('カメラを使えませんでした。カメラの使用を許可するか、カードのコードを入れてください。');
+    onError('カメラを使えませんでした。カメラの使用を許可するか、登録コードを入れてください。');
   });
 }
 function stopScan() {
